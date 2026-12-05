@@ -49,6 +49,7 @@ shark-port compare profile.json baselines/k61258-g925a.json
 regression check for the derivation logic.
 
 - `k61157-op12.json` - OnePlus 12 `g3d5d515`, OP12 engine
+- `k61157-pjd110.json` - OnePlus 12 PJD110 `ge6e1b494`, same profile
 - `k61258-g925a.json` - OPPO Find X9 `g925a103d`
 - `k61269-g242.json` - OnePlus 15 `g242e1a07`
 - `k61821-gf957.json` - OnePlus 16 `gf957accaf` (no BTF; symbols only)
