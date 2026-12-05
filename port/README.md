@@ -4,8 +4,9 @@ PC-side profile derivation for [Shark-en-port](../README.md).
 
 ## Status
 
-Phase 1. The CLI covers `k61157`, `k61258`, `k61269`, `k66118` and `k61821`
-adapters. The output is a candidate profile, not a support promise.
+Phase 1. Derivation is verified for `k61157`, `k61258` and `k61269`. The
+`k66118` and `k61821` adapters exist but are not yet exercised against a real
+boot image. The output is a candidate profile, not a support promise.
 
 ## Requirements
 
