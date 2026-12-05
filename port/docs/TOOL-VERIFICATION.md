@@ -187,6 +187,26 @@ APK install (`0.1.0-cleanroom-op13b`, versionCode 9500). The device showed the
 correct kernel and `CVE-2026-98260-6.6.118`; the One-click run is pending the
 Shizuku/ADB backend authorization.
 
+### T-F: cleanroom exact OP13 run
+
+After using the exact `CPH2649_17.0.0.102` boot, the cleanroom test APK
+recognized the device and completed One-click:
+
+```text
+PLANT_CRED_OK
+LATE_LOAD_RC=0
+MODULE_LOADED
+uid=0(root) ... context=u:r:ksu:s0
+Enforcing
+exploit exit=0
+RESULT=SUCCESS
+EXIT=0
+```
+
+The log carries a `HH:MM:SS` prefix, so `verify-log` was corrected to accept a
+timestamped standalone `Enforcing` line. The run now passes strict verification
+(1/1; 3/3 still needs two more clean boots).
+
 ## Unit tests
 
 ```text
