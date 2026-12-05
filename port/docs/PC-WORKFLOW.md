@@ -185,7 +185,22 @@ shark-port pipeline boot.img \
 It appends the table entry and the `PROFILE_BY_RELEASE` mapping. Review the
 generated C diff before release.
 
-`k61157` is still a compile-time profile and needs `profiles.h` work.
+`k61157` is a compile-time profile. Generate a reviewable block:
+
+```bash
+shark-port k61157-snippet boot.img -o k61157-profile.h
+```
+
+Add the block to `experiments/ic-timer-lpe/core/profiles.h`, add the macro to
+the selector list, then build the core:
+
+```bash
+core/build.sh /tmp/t98260 port_<hash>_61157
+```
+
+Values marked `TODO` were not derived from the Image; review them before
+building. Replace the app's `libk61157.so` only after the core builds and the
+profile is validated.
 
 Then rebuild.
 

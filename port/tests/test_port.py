@@ -53,8 +53,9 @@ class PortTests(unittest.TestCase):
     def test_same_layout_manual_engine(self):
         report = {"classification": "same-layout", "engine": "k61157"}
         command = next_command(report, "boot.img", Path("base.json"), "/repo")
-        self.assertIn("manual review", command)
+        self.assertIn("k61157-snippet", command)
 
 
 if __name__ == "__main__":
     unittest.main()
+

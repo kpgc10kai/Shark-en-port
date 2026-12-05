@@ -16,6 +16,7 @@ from . import pipeline
 from . import port as port_tool
 from .build import BuildError, build_apk
 from .native import NativePatchError, add_native_profile
+from .k61157 import K61157Error, write_snippet
 from . import adb
 from .validate import ValidationError, validate
 from .wire import to_wire
@@ -87,6 +88,16 @@ def _port(args: argparse.Namespace) -> int:
         print()
         print("Next command:")
         print(report["next"])
+    return 0
+
+
+def _k61157_snippet(args: argparse.Namespace) -> int:
+    kernel = extract_kernel(args.boot)
+    profile = build_profile(kernel, str(Path(args.boot).resolve()))
+    out = write_snippet(profile, args.out)
+    print(f"wrote {out}")
+    print("Add the block to experiments/ic-timer-lpe/core/profiles.h and build with:")
+    print("  core/build.sh <out> port_<hash>_61157")
     return 0
 
 
@@ -210,6 +221,11 @@ def main(argv: list[str] | None = None) -> int:
     verify_parser.add_argument("logs", nargs="+")
     verify_parser.set_defaults(func=_verify_log)
 
+    k61157_parser = sub.add_parser("k61157-snippet", help="generate a K61157 profiles.h block")
+    k61157_parser.add_argument("boot")
+    k61157_parser.add_argument("-o", "--out", default="k61157-profile.h")
+    k61157_parser.set_defaults(func=_k61157_snippet)
+
     port_parser = sub.add_parser("port", help="dry-run analysis for a new profile")
     port_parser.add_argument("boot")
     port_parser.add_argument("--device")
@@ -243,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError, K61157Error) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 

@@ -113,6 +113,8 @@ def next_command(report: dict[str, Any], boot: str, baseline: Path, repo: str | 
         return f"{base}{repo_part} --apply"
     if kind == "same-layout" and engine in NATIVE_AUTO:
         return f"{base}{repo_part} --apply-native"
+    if kind == "same-layout" and engine == "k61157":
+        return f"shark-port k61157-snippet {boot} -o k61157-profile.h"
     return "manual review required; the tool will not patch this profile"
 
 
