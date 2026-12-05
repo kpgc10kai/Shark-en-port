@@ -14,6 +14,7 @@ from .engines import ProfileError, build_profile, select_engine
 from .payload import PayloadError
 from . import pipeline
 from .build import BuildError, build_apk
+from . import adb
 from .validate import ValidationError, validate
 from .wire import to_wire
 from .verify import VerifyError, verify_logs
@@ -70,6 +71,21 @@ def _validate(args: argparse.Namespace) -> int:
             print(f"  {error}", file=sys.stderr)
         return 1
     print("profile is valid")
+    return 0
+
+
+def _device_install(args: argparse.Namespace) -> int:
+    print(adb.install(args.apk, args.serial))
+    return 0
+
+
+def _device_launch(args: argparse.Namespace) -> int:
+    print(adb.launch(args.package, args.serial))
+    return 0
+
+
+def _device_pull(args: argparse.Namespace) -> int:
+    print(adb.pull_logs(args.package, args.out, args.serial))
     return 0
 
 
@@ -170,6 +186,22 @@ def main(argv: list[str] | None = None) -> int:
     verify_parser.add_argument("logs", nargs="+")
     verify_parser.set_defaults(func=_verify_log)
 
+    device_parser = sub.add_parser("device", help="ADB install / launch / pull logs")
+    device_sub = device_parser.add_subparsers(dest="device_command", required=True)
+    install_parser = device_sub.add_parser("install")
+    install_parser.add_argument("apk")
+    install_parser.add_argument("--serial")
+    install_parser.set_defaults(func=_device_install)
+    launch_parser = device_sub.add_parser("launch")
+    launch_parser.add_argument("--package", default="com.shark.kty.port")
+    launch_parser.add_argument("--serial")
+    launch_parser.set_defaults(func=_device_launch)
+    pull_parser = device_sub.add_parser("pull-logs")
+    pull_parser.add_argument("--package", default="com.shark.kty.port")
+    pull_parser.add_argument("--out", default="logs")
+    pull_parser.add_argument("--serial")
+    pull_parser.set_defaults(func=_device_pull)
+
     validate_parser = sub.add_parser("validate", help="validate a profile JSON without a baseline")
     validate_parser.add_argument("profile")
     validate_parser.set_defaults(func=_validate)
@@ -177,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 

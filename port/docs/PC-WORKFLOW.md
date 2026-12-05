@@ -221,8 +221,21 @@ Do not publish a port APK as an official Shark-en release.
 
 ```bash
 adb devices
+shark-port device install app/app/build/outputs/apk/debug/app-debug.apk
+shark-port device launch
+```
+
+Or use raw ADB:
+
+```bash
 adb install -r app/app/build/outputs/apk/debug/app-debug.apk
 adb shell monkey -p com.shark.kty.port 1
+```
+
+After each run, pull the exported files:
+
+```bash
+shark-port device pull-logs --out logs/boot1
 ```
 
 Then, on the device:
