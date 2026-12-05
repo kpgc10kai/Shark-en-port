@@ -155,6 +155,62 @@ Ran 36 tests
 OK
 ```
 
+
+## Dummy unknown-profile tests
+
+These tests use temporary directories; the main baselines and app mapping stay
+unchanged.
+
+### T-A: no baseline
+
+```bash
+shark-port port boot_CPH2573.img --baselines-dir /tmp/empty-baselines
+```
+
+Result:
+
+```text
+shark-port: no baseline for engine k61157 under /tmp/empty-baselines
+```
+
+Pass: the tool refuses to guess.
+
+### T-B: synthetic same-layout
+
+A copy of the OP12 baseline with only `timer_site`, `timer_low21` and
+`copy_low21` changed:
+
+```bash
+shark-port port boot_CPH2573.img \
+  --baselines-dir /tmp/mutated-baselines
+```
+
+Result:
+
+```text
+Result : same-layout
+Layout : same
+Next   : shark-port k61157-snippet ...
+```
+
+The generated block passed `clang -E -target aarch64-linux-android29`.
+Pass for classification and generation.
+
+### T-C: exact but unmapped
+
+A temporary copy of `MainActivity.kt` with the OP12 `g3d5d51510424` line removed:
+
+```text
+before: exact, mapping absent
+--apply: mapping added
+after:  exact, mapping present, next --build
+```
+
+Pass. The real app mapping was not modified.
+
+These tests prove the decision, generation and mapping paths. They do not prove
+that a synthetic profile works on hardware.
+
 ## Pending
 
 ```text
