@@ -147,6 +147,29 @@ KernelSU context. The log also contains a non-fatal warning:
 This run is not counted toward 3/3. The next action is a clean reboot and a
 fresh run, or an app logging fix that records the post-handoff context.
 
+
+### T-D: K61157 core build
+
+A temporary copy of `experiments/ic-timer-lpe/core` received the generated
+`k61157-profile.h` block and the selector was added to the default condition.
+Built with the Android NDK 29 clang wrapper:
+
+```bash
+aarch64-linux-android29-clang -O2 -static -pthread -Wall -Wextra \
+  -DIC_PROFILE_PORT_CF905E0F_61157 -DIC_SYMS_HAVE_ZLIB \
+  timer98260.c ic_syms.c -lz -o t98260
+```
+
+Result:
+
+```text
+K61157 core build OK
+```
+
+The `TODO` values (`TP_STATIC`, `KIT_IT_OFF`, cred offsets, task size) still
+need runtime confirmation. The build proves the generated block is syntactically
+and structurally usable, not that it roots a device.
+
 ## Unit tests
 
 ```text
