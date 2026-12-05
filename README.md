@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/images/app-icon.png?v=port-1" width="72" height="72" align="absmiddle" alt="Shark-en-port"> Shark-en-port</h1>
+<h1 align="center"><img src="docs/images/app-icon.png?v=geo-2" width="72" height="72" align="absmiddle" alt="Shark-en-port"> Shark-en-port</h1>
 
 <p align="center"><b>Self-service porting toolkit and port builds for Shark-en</b></p>
 
