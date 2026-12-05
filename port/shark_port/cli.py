@@ -14,6 +14,7 @@ from .engines import ProfileError, build_profile, select_engine
 from .payload import PayloadError
 from . import pipeline
 from .build import BuildError, build_apk
+from .native import NativePatchError, add_native_profile
 from . import adb
 from .validate import ValidationError, validate
 from .wire import to_wire
@@ -113,6 +114,13 @@ def _pipeline(args: argparse.Namespace) -> int:
         if not args.repo:
             raise pipeline.PipelineError("--apply requires --repo")
         print(pipeline.apply_mapping(args.repo, report["profile"]))
+    if args.apply_native:
+        if report["classification"] != "same-layout":
+            raise pipeline.PipelineError("--apply-native is only for a same-layout profile")
+        if not args.repo:
+            raise pipeline.PipelineError("--apply-native requires --repo")
+        print(add_native_profile(args.repo, report["profile"]))
+        print(pipeline.apply_mapping(args.repo, report["profile"]))
     if args.build:
         if not args.repo:
             raise pipeline.PipelineError("--build requires --repo")
@@ -175,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     pipeline_parser.add_argument("--report")
     pipeline_parser.add_argument("--repo", help="Shark-en checkout for --apply")
     pipeline_parser.add_argument("--apply", action="store_true", help="add the PROFILE_BY_RELEASE mapping for an exact profile")
+    pipeline_parser.add_argument("--apply-native", action="store_true", help="add a same-layout native table entry and mapping")
     pipeline_parser.add_argument("--build", action="store_true", help="build an APK from --repo")
     pipeline_parser.add_argument("--variant", choices=["debug", "release"], default="debug")
     pipeline_parser.add_argument("--version-name", default="0.1.0-port")
@@ -209,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 

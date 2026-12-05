@@ -150,17 +150,28 @@ recommended action:
 ```
 
 This is the common case for a new firmware build of an already-supported
-device. The native profile table must be edited in the relevant engine, for
-example:
+device. The native profile table must be edited in the relevant engine.
 
-```text
-exploit/src/K61269_plant.c
-exploit/src/K61258_plant.c
-exploit/src/K66118_plant.c
-exploit/src/K61821_plant.c
+Automatic for `k61269` / `k61258`:
+
+```bash
+shark-port pipeline boot.img \
+  --baseline baselines/k61269-g242.json \
+  --repo /path/to/Shark-en \
+  --apply-native
 ```
 
-Then add the new kernel to `PROFILE_BY_RELEASE` and rebuild.
+It appends the table entry and the `PROFILE_BY_RELEASE` mapping. Review the
+generated C diff before release.
+
+`k66118` / `k61821` still need a manual entry:
+
+```text
+exploit/src/K66118_plant.c   flags / off_task_cred
+exploit/src/K61821_plant.c   timer_link / rb_alloc / task_bytes
+```
+
+Then rebuild.
 
 `k61157` is different: its profiles are compile-time macros in
 `profiles.h`, so a new layout may need a new profile definition and library.
