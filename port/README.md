@@ -6,7 +6,7 @@ Full PC workflow: [docs/PC-WORKFLOW.md](docs/PC-WORKFLOW.md).
 
 ## Status
 
-Phase 1. Derivation is verified for all five adapters: `k61157`, `k61258`,
+Phase 2-A. Derivation is verified for all five adapters: `k61157`, `k61258`,
 `k61269`, `k66118` and `k61821`. The output is a candidate profile, not a
 support promise.
 
@@ -48,6 +48,16 @@ shark-port compare profile.json baselines/k61258-g925a.json
 ```
 
 
+## Guided analysis
+
+```bash
+shark-port port boot.img --device "My device" --repo /path/to/Shark-en
+```
+
+This is the human-readable entry point. It selects a baseline, prints the
+classification and field-level differences, and shows the next command. It
+does not modify the repository.
+
 ## Port pipeline
 
 ```bash
@@ -66,8 +76,31 @@ different-layout  BTF layout differs; native work needed
 ```
 
 For an `exact` profile, `--apply --repo /path/to/Shark-en` adds the
-`PROFILE_BY_RELEASE` line. It refuses to patch a same-layout or different-layout
-profile automatically.
+`PROFILE_BY_RELEASE` line. If the mapping already exists, `port` points at
+`--build` instead.
+
+For a `same-layout` profile, `--apply-native` appends the native table entry
+and the mapping. Supported engines:
+
+```text
+k61269  k61258  k66118  k61821
+```
+
+`k61157` is a compile-time profile:
+
+```bash
+shark-port k61157-snippet boot.img -o k61157-profile.h
+```
+
+Review the generated `TODO` values before adding the block to
+`experiments/ic-timer-lpe/core/profiles.h`.
+
+Build and verify:
+
+```bash
+shark-port pipeline ... --repo /path/to/Shark-en-port --build
+shark-port verify-cycle --apk app-debug.apk --out logs/3x
+```
 
 ## Known baselines
 
