@@ -16,6 +16,7 @@ from . import pipeline
 from .build import BuildError, build_apk
 from .validate import ValidationError, validate
 from .wire import to_wire
+from .verify import VerifyError, verify_logs
 
 
 def _check_kernel(kernel, expected: str | None) -> None:
@@ -70,6 +71,15 @@ def _validate(args: argparse.Namespace) -> int:
         return 1
     print("profile is valid")
     return 0
+
+
+def _verify_log(args: argparse.Namespace) -> int:
+    report = verify_logs(args.logs)
+    for result in report["results"]:
+        state = "OK" if result["ok"] else "FAIL: " + ", ".join(result["failed"])
+        print(f"{result['path']}: {state}")
+    print(f"valid={report['valid']}/{report['total']} 3/3={report['three_of_three']}")
+    return 0 if report["three_of_three"] else 1
 
 
 def _pipeline(args: argparse.Namespace) -> int:
@@ -156,6 +166,10 @@ def main(argv: list[str] | None = None) -> int:
     pipeline_parser.add_argument("--keystore", help="release keystore path")
     pipeline_parser.set_defaults(func=_pipeline)
 
+    verify_parser = sub.add_parser("verify-log", help="check three clean-boot logs for 3/3")
+    verify_parser.add_argument("logs", nargs="+")
+    verify_parser.set_defaults(func=_verify_log)
+
     validate_parser = sub.add_parser("validate", help="validate a profile JSON without a baseline")
     validate_parser.add_argument("profile")
     validate_parser.set_defaults(func=_validate)
@@ -163,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 

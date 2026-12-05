@@ -255,7 +255,17 @@ KernelSU module loaded
 A run is valid only if it was a separate clean boot and the device did not
 reboot, hang, or crash after the run.
 
-Example checks:
+Check all three with the PC tool:
+
+```bash
+shark-port verify-log run1.txt run2.txt run3.txt
+```
+
+It checks `RESULT=SUCCESS`, `exploit exit=0`, `uid=0 ... u:r:ksu:s0`,
+`Enforcing`, and `KernelSU module loaded`, and exits non-zero unless the result
+is exactly 3/3.
+
+Example manual checks:
 
 ```bash
 grep -E 'RESULT=SUCCESS|EXIT=0|exploit exit=0' run1.txt
