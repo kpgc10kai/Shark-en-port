@@ -268,6 +268,17 @@ same values.
 Windows: install Git Bash, or create `app/gradlew.bat`. The wrapper is a shell
 script and cannot be launched directly by Python on Windows.
 
+The generated C is not automatically part of the prebuilt .so files. Rebuild
+the native runners before the APK:
+
+`ash
+shark-port pipeline ... --repo /path/to/Shark-en-port --build-native --build
+`
+
+--build-native runs xploit/build-all.sh (Cargo + NDK) and replaces
+pp/src/main/jniLibs/arm64-v8a/lib*.so. On Windows it uses Git Bash and the
+NDK's clang.exe with an explicit target/sysroot.
+
 A release build is optional and needs a keystore:
 
 ```bash

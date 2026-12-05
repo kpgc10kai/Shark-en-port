@@ -16,6 +16,7 @@ from . import pipeline
 from . import port as port_tool
 from .build import BuildError, build_apk
 from .native import NativePatchError, add_native_profile, preview
+from .native_build import NativeBuildError, build_all as build_native
 from .k61157 import K61157Error, write_snippet
 from . import adb
 from .validate import ValidationError, validate
@@ -107,6 +108,14 @@ def _k61157_snippet(args: argparse.Namespace) -> int:
     return 0
 
 
+def _native_build(args: argparse.Namespace) -> int:
+    result = build_native(args.repo, args.ndk)
+    print(f"native libs: {len(result['libs'])}")
+    for name, digest in result['libs'].items():
+        print(f"  {name}  {digest}")
+    return 0
+
+
 def _device_install(args: argparse.Namespace) -> int:
     print(adb.install(args.apk, args.serial))
     return 0
@@ -159,6 +168,11 @@ def _pipeline(args: argparse.Namespace) -> int:
             raise pipeline.PipelineError("--apply-native requires --repo")
         print(add_native_profile(args.repo, report["profile"], args.backup))
         print(pipeline.apply_mapping(args.repo, report["profile"], args.backup))
+    if args.build_native:
+        if not args.repo:
+            raise pipeline.PipelineError("--build-native requires --repo")
+        report["native_build"] = build_native(args.repo, args.ndk)
+        pipeline.write_report(report, args.report)
     if args.build:
         if not args.repo:
             raise pipeline.PipelineError("--build requires --repo")
@@ -225,6 +239,8 @@ def main(argv: list[str] | None = None) -> int:
     pipeline_parser.add_argument("--no-baseline", action="store_true", help="derive an unclassified new profile")
     pipeline_parser.add_argument("--preview-native", action="store_true", help="print the native entry without writing")
     pipeline_parser.add_argument("--backup", action="store_true", help="keep .shark-port.bak before patching")
+    pipeline_parser.add_argument("--build-native", action="store_true", help="rebuild native jniLibs from --repo")
+    pipeline_parser.add_argument("--ndk", help="Android NDK path")
     pipeline_parser.add_argument("--build", action="store_true", help="build an APK from --repo")
     pipeline_parser.add_argument("--variant", choices=["debug", "release"], default="debug")
     pipeline_parser.add_argument("--version-name", default="0.1.0-port")
@@ -235,6 +251,11 @@ def main(argv: list[str] | None = None) -> int:
     verify_parser = sub.add_parser("verify-log", help="check three clean-boot logs for 3/3")
     verify_parser.add_argument("logs", nargs="+")
     verify_parser.set_defaults(func=_verify_log)
+
+    native_parser = sub.add_parser("native-build", help="build native jniLibs")
+    native_parser.add_argument("--repo", required=True)
+    native_parser.add_argument("--ndk")
+    native_parser.set_defaults(func=_native_build)
 
     k61157_parser = sub.add_parser("k61157-snippet", help="generate a K61157 profiles.h block")
     k61157_parser.add_argument("boot")
@@ -282,7 +303,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError, K61157Error, RunError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError, K61157Error, RunError, NativeBuildError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 
