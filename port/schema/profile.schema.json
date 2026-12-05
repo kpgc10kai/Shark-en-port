@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kpgc10kai/Shark-en-port/blob/main/port/schema/profile.schema.json",
+  "title": "Shark-en port profile",
+  "type": "object",
+  "required": ["schema", "generated_by", "engine", "kernel", "boot_sha256", "image_sha256", "profile", "sites"],
+  "properties": {
+    "schema": {"const": 1},
+    "generated_by": {"type": "string"},
+    "source": {"type": "string"},
+    "device": {"type": "string"},
+    "engine": {"enum": ["k61157", "k61269", "k66118", "k61821"]},
+    "kernel": {"type": "string", "pattern": "^6\\."},
+    "kernel_version_line": {"type": "string"},
+    "boot_sha256": {"type": "string", "pattern": "^[0-9A-F]{64}$"},
+    "image_sha256": {"type": "string", "pattern": "^[0-9A-F]{64}$"},
+    "profile": {
+      "type": "object",
+      "required": [
+        "timer_site", "timer_low21", "copy_low21",
+        "selinux_state", "panic_on_warn", "root_user",
+        "init_user_ns", "init_ucounts", "init_groups",
+        "task_cred", "cred_uid", "k_itimer_it"
+      ],
+      "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "sites": {
+      "type": "object",
+      "required": ["timer", "copy"],
+      "properties": {
+        "timer": {"$ref": "#/$defs/site"},
+        "copy": {"$ref": "#/$defs/site"}
+      }
+    },
+    "extractor": {"type": "object"}
+  },
+  "$defs": {
+    "site": {
+      "type": "object",
+      "required": ["function", "site", "target", "target_name"],
+      "properties": {
+        "function": {"type": "string"},
+        "caller": {"type": "integer"},
+        "site": {"type": "integer"},
+        "target": {"type": "integer"},
+        "target_name": {"type": "string"}
+      }
+    }
+  }
+}
