@@ -1,0 +1,165 @@
+# Tool verification (Shark-en-port)
+
+Date: 2026-12-05
+
+This is a check of `shark-port` itself, not of a device exploit run.
+
+## Environment
+
+```text
+Device   OnePlus 12 CPH2573
+Build    CPH2573_17.0.0.100(EX01)
+Kernel   6.1.157-android14-11-o-g3d5d51510424
+Engine   k61157
+APK      0.1.0-port (versionCode 9001, package com.shark.kty.port)
+```
+
+## Results
+
+### T1: inspect / derive
+
+```bash
+shark-port inspect boot_CPH2573_17.0.0.100.img
+shark-port port boot_CPH2573_17.0.0.100.img
+```
+
+Result:
+
+```text
+engine   k61157
+baseline k61157-op12
+profile  exact
+mapping  already present
+next     --build
+```
+
+Pass.
+
+### T2: same-layout classification and next command
+
+```bash
+shark-port port boot_CPH2745_17.0.1.201.img \
+  --baseline baselines/k61269-g242.json
+```
+
+Result:
+
+```text
+engine k61269
+result same-layout
+next   --apply-native
+```
+
+Pass.
+
+### T3: native patch generation
+
+Run against a temporary copy of the repository:
+
+```bash
+shark-port pipeline boot_CPH2745_17.0.1.201.img \
+  --baseline baselines/k61269-g242.json \
+  --repo /tmp/shark-port-native-test \
+  --apply-native
+```
+
+Result:
+
+```text
+native profile added
+mapping added
+```
+
+The generated `K61269_plant.c` contains the new kernel, timer/copy sites and
+data symbols; the mapping line was added. The real repository was not modified.
+
+Pass.
+
+### T4: APK build
+
+```bash
+shark-port pipeline ... --repo Shark-en-port --build
+```
+
+Result:
+
+```text
+APK: app/app/build/outputs/apk/debug/app-debug.apk
+package com.shark.kty.port
+versionCode 9001
+versionName 0.1.0-port
+```
+
+Pass.
+
+### T5: install / launch
+
+```text
+adb install -r app-debug.apk   → Success
+am start ... MainActivity     → app opens
+```
+
+Pass. The port build shows no official Shark-en update dialog after the
+`ENABLE_UPDATE_CHECK=false` change.
+
+### T6: log collection
+
+`device pull-logs` initially found only `binder-request` in the external data
+directory. The tool then fell back to the debuggable app's internal history:
+
+```text
+pulled 1 debug history log(s)
+```
+
+Pass for a debuggable build.
+
+### T7: strict log verification
+
+The OP12 history log contains:
+
+```text
+RESULT=SUCCESS
+exploit exit=0
+KernelSU module loaded
+```
+
+but not a literal `context=u:r:ksu:s0` line or a standalone `Enforcing` line.
+`verify-log` therefore reports:
+
+```text
+FAIL: uid_ksu, enforcing
+```
+
+At runtime:
+
+```text
+su -c id    → uid=0(root) ... context=u:r:ksu:s0
+getenforce → Enforcing
+```
+
+The strict result is intentional: the exported log alone does not prove the
+KernelSU context. The log also contains a non-fatal warning:
+
+```text
+[ksu] stage incomplete: init stage failed
+```
+
+This run is not counted toward 3/3. The next action is a clean reboot and a
+fresh run, or an app logging fix that records the post-handoff context.
+
+## Unit tests
+
+```text
+python -m unittest discover -s tests
+Ran 36 tests
+OK
+```
+
+## Pending
+
+```text
+- real 3/3 check with verify-cycle
+- compile the generated native entry in a full build
+- K61157 core build with the generated profile block
+- decide whether verify-log should accept an external `su` check
+```
