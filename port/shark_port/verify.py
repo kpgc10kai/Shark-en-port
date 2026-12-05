@@ -17,7 +17,7 @@ def check_log(text: str) -> dict:
         "result_success": "RESULT=SUCCESS" in text,
         "exit_zero": "exploit exit=0" in text,
         "uid_ksu": bool(UID_KSU.search(text)),
-        "enforcing": re.search(r"(?m)^Enforcing\s*$", text) is not None,
+        "enforcing": re.search(r"(?m)^(?:\d{2}:\d{2}:\d{2}\s+)?Enforcing\s*$", text) is not None,
         "module_loaded": "KernelSU module loaded" in text,
     }
     return {

@@ -4,9 +4,8 @@ from tempfile import TemporaryDirectory
 
 from shark_port.verify import check_log, verify_logs
 
-GOOD = """START=12-05 08:00:00
-uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
-Enforcing
+GOOD = """16:35:39  uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
+16:35:39  Enforcing
 KernelSU module loaded
 exploit exit=0
 RESULT=SUCCESS
