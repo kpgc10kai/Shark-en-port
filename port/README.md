@@ -54,6 +54,7 @@ regression check for the derivation logic.
 - `k61269-g242.json` - OnePlus 15 `g242e1a07`
 - `k61821-gf957.json` - OnePlus 16 `gf957accaf` (no BTF; symbols only)
 - `k66118-gc4127.json` - OnePlus 13 `gc4127a25dcf`
+- `k66118-gb1422.json` - OnePlus 13 PJZ110 `gb1422e39c313`
 
 For `k61157-op12`, the engine uses `k_itimer=0x80` while BTF reports `0x78`;
 that known engine-specific offset is recorded separately in the baseline and is
