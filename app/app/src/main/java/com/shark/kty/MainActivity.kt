@@ -347,6 +347,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         pairingHelperEnabled = isPairingAccessibilityEnabled()
+        if (!BuildConfig.ENABLE_UPDATE_CHECK) return
         if (BuildConfig.VERSION_NAME.contains("exp", ignoreCase = true)) return
         if (updateCheckedThisForeground) return
         updateCheckedThisForeground = true
@@ -369,6 +370,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkForUpdatesManually() {
+        if (!BuildConfig.ENABLE_UPDATE_CHECK) {
+            Toast.makeText(this, "Update check is disabled in the port build", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (updateDownloading) return
         Toast.makeText(this, getString(R.string.checking_updates), Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {

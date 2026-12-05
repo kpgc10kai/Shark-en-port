@@ -36,6 +36,12 @@ android {
             "ALLOW_EXPERIMENTAL_PROFILES",
             System.getenv("SHARK_ALLOW_EXPERIMENTAL") ?: "false",
         )
+        // The port app is self-built; it must not offer the official Shark-en APK.
+        buildConfigField(
+            "boolean",
+            "ENABLE_UPDATE_CHECK",
+            System.getenv("SHARK_ENABLE_UPDATE_CHECK") ?: "false",
+        )
         ndk {
             abiFilters.add("arm64-v8a")
         }
