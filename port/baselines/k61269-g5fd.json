@@ -1,0 +1,15 @@
+{
+  "engine": "k61269",
+  "kernel": "6.12.69-android16-6-g5fd39602326e-ab16372235-4k",
+  "profile": {
+    "timer_site": "0xffffffc08035783c",
+    "timer_low21": "0x15783c",
+    "copy_low21": "0xf4320",
+    "selinux_state": "0xffffffc082888890",
+    "panic_on_warn": "0xffffffc0825dade0",
+    "root_user": "0xffffffc082602170",
+    "init_user_ns": "0xffffffc082601ef8",
+    "init_ucounts": "0xffffffc082603b08",
+    "init_groups": "0xffffffc082603638"
+  }
+}
