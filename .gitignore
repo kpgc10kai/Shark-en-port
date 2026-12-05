@@ -34,3 +34,9 @@ ports/v2505a/**/*.py[cod]
 ports/v2505a/tools/vendor/
 
 exploit/target/
+
+# Python porting toolkit
+__pycache__/
+*.py[cod]
+.venv/
+port/*.egg-info/
