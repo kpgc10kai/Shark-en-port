@@ -1,0 +1,19 @@
+{
+  "engine": "k66118",
+  "kernel": "6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k",
+  "profile": {
+    "timer_site": "0xffffffc080195d48",
+    "timer_low21": "0x195d48",
+    "copy_low21": "0xab93c",
+    "selinux_state": "0xffffffc08236a2e0",
+    "panic_on_warn": "0xffffffc08211ae0c",
+    "root_user": "0xffffffc08213f1e0",
+    "init_user_ns": "0xffffffc08213ef50",
+    "init_ucounts": "0xffffffc082140cb0",
+    "init_groups": "0xffffffc082140740",
+    "task_cred": "0x820",
+    "cred_uid": "0x8",
+    "k_itimer_it": "0x78"
+  },
+  "boot_sha256": "B83602958C464A6A344589CD41B1FCEEC49F8E1D2513E215AFCD003F93493BD4"
+}
