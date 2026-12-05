@@ -170,6 +170,23 @@ The `TODO` values (`TP_STATIC`, `KIT_IT_OFF`, cred offsets, task size) still
 need runtime confirmation. The build proves the generated block is syntactically
 and structurally usable, not that it roots a device.
 
+### T-E: exact boot, not just the same uname
+
+Two OP13 boot images reported the same kernel release:
+
+```text
+CPH2653_17.0.1.202   wrong build, fake-cred failed (EXIT=13)
+CPH2649_17.0.0.102   exact, matched k66118-cph2653-eu
+```
+
+`uname -r` alone was not enough. The generated profile from the wrong build
+failed at fake-cred; the exact build matched the baseline exactly.
+
+A cleanroom test built the exact profile with `--no-baseline`, native-build and
+APK install (`0.1.0-cleanroom-op13b`, versionCode 9500). The device showed the
+correct kernel and `CVE-2026-98260-6.6.118`; the One-click run is pending the
+Shizuku/ADB backend authorization.
+
 ## Unit tests
 
 ```text

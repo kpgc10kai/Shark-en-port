@@ -105,6 +105,7 @@ def explain(report: dict[str, Any], baseline_path: Path | None) -> str:
     if report["classification"] == "new-profile":
         lines.append("Result : new profile (no baseline)")
         lines.append("Layout : unknown until a baseline or a device test is available")
+        lines.append("Warning: use the exact firmware boot/OTA; same uname is not enough.")
     elif not diffs:
         lines.append("Result : exact match")
     else:
