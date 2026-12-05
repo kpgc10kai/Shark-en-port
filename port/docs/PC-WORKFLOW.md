@@ -173,7 +173,7 @@ recommended action:
 This is the common case for a new firmware build of an already-supported
 device. The native profile table must be edited in the relevant engine.
 
-Automatic for `k61269` / `k61258`:
+Automatic for `k61269` / `k61258` / `k66118` / `k61821`:
 
 ```bash
 shark-port pipeline boot.img \
@@ -185,12 +185,7 @@ shark-port pipeline boot.img \
 It appends the table entry and the `PROFILE_BY_RELEASE` mapping. Review the
 generated C diff before release.
 
-`k66118` / `k61821` still need a manual entry:
-
-```text
-exploit/src/K66118_plant.c   flags / off_task_cred
-exploit/src/K61821_plant.c   timer_link / rb_alloc / task_bytes
-```
+`k61157` is still a compile-time profile and needs `profiles.h` work.
 
 Then rebuild.
 

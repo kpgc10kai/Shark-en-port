@@ -12,7 +12,7 @@ from .pipeline import classify
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_BASELINES = HERE.parent / "baselines"
-NATIVE_AUTO = {"k61269", "k61258"}
+NATIVE_AUTO = {"k61269", "k61258", "k66118", "k61821"}
 
 
 class PortError(RuntimeError):

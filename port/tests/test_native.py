@@ -50,9 +50,49 @@ class NativePatchTests(unittest.TestCase):
             self.assertIn("0x10ULL", text)
             self.assertLess(text.index('"6.12.69-test"'), text.rindex("\n};"))
 
-    def test_unsupported_engine(self):
+    def test_adds_k66118_entry(self):
         profile = _profile()
         profile["engine"] = "k66118"
+        profile["profile"]["task_cred"] = 0x820
+        source = """static const struct k66118_profile k66118_profiles[] = {
+    {
+        "existing",
+    },
+};
+"""
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "exploit/src/K66118_plant.c"
+            path.parent.mkdir(parents=True)
+            path.write_text(source, encoding="utf-8")
+            self.assertEqual(add_native_profile(td, profile), "native profile added")
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("K66118_FLAG_RELIABILITY", text)
+            self.assertIn("0x820ULL", text)
+
+    def test_adds_k61821_entry(self):
+        profile = _profile()
+        profile["engine"] = "k61821"
+        profile["profile"] = {
+            "timer_link": 0x1, "rb_alloc_link": 0x2, "selinux_link": 0x3,
+            "user_ns_link": 0x4, "root_user_link": 0x5, "groups_link": 0x6,
+            "ucounts_link": 0x7, "task_link": 0x8, "task_bytes": 5248,
+        }
+        source = """static const struct kernel_build kernel_builds[] = {
+    {
+        "existing",
+    },
+};
+"""
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "exploit/src/K61821_plant.c"
+            path.parent.mkdir(parents=True)
+            path.write_text(source, encoding="utf-8")
+            self.assertEqual(add_native_profile(td, profile), "native profile added")
+            self.assertIn("UINT64_C(0x1)", path.read_text(encoding="utf-8"))
+
+    def test_unsupported_engine(self):
+        profile = _profile()
+        profile["engine"] = "k61157"
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(NativePatchError):
                 add_native_profile(td, profile)

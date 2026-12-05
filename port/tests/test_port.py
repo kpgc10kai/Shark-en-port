@@ -51,7 +51,7 @@ class PortTests(unittest.TestCase):
         self.assertIn("--apply-native", command)
 
     def test_same_layout_manual_engine(self):
-        report = {"classification": "same-layout", "engine": "k66118"}
+        report = {"classification": "same-layout", "engine": "k61157"}
         command = next_command(report, "boot.img", Path("base.json"), "/repo")
         self.assertIn("manual review", command)
 
