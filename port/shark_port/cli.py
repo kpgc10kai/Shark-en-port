@@ -23,6 +23,8 @@ from .validate import ValidationError, validate
 from .wire import to_wire
 from .verify import VerifyError, verify_logs
 from .run3 import RunError, run_cycle
+from .diagnose import diagnose
+from . import support
 
 
 def _check_kernel(kernel, expected: str | None) -> None:
@@ -105,6 +107,33 @@ def _k61157_snippet(args: argparse.Namespace) -> int:
     print(f"wrote {out}")
     print("Add the block to experiments/ic-timer-lpe/core/profiles.h and build with:")
     print("  core/build.sh <out> port_<hash>_61157")
+    return 0
+
+
+def _support_request(args: argparse.Namespace) -> int:
+    report = port_tool.run(args.boot, args.device, args.baseline, args.baselines_dir, args.repo, args.no_baseline)
+    title = support.title(report, args.model)
+    text = support.render(report, args.logs, args.model, args.build, args.ota)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out}")
+    print(f"title: {title}")
+    if args.open:
+        print(support.open_issue(out, title))
+    return 0
+
+
+def _diagnose_log(args: argparse.Namespace) -> int:
+    report = diagnose(args.logs)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"runs={report['runs']} success={report['successes']} fail={report['failures']}")
+        print(f"stages: {', '.join(report['stages']) or '-'}")
+        print(f"classification: {report['classification']}")
+        print(f"candidate fields: {', '.join(report['fields']) or '-'}")
+        print(f"action: {report['action']}")
     return 0
 
 
@@ -257,6 +286,26 @@ def main(argv: list[str] | None = None) -> int:
     native_parser.add_argument("--ndk")
     native_parser.set_defaults(func=_native_build)
 
+    diag_parser = sub.add_parser("diagnose-log", help="classify failure logs")
+    diag_parser.add_argument("logs", nargs="+")
+    diag_parser.add_argument("--json", action="store_true")
+    diag_parser.set_defaults(func=_diagnose_log)
+
+    support_parser = sub.add_parser("support-request", help="write an owner support request")
+    support_parser.add_argument("boot")
+    support_parser.add_argument("--baseline")
+    support_parser.add_argument("--baselines-dir")
+    support_parser.add_argument("--no-baseline", action="store_true")
+    support_parser.add_argument("--device")
+    support_parser.add_argument("--repo")
+    support_parser.add_argument("--logs", nargs="*")
+    support_parser.add_argument("--model")
+    support_parser.add_argument("--build")
+    support_parser.add_argument("--ota")
+    support_parser.add_argument("--out", default="owner-port-request.md")
+    support_parser.add_argument("--open", action="store_true")
+    support_parser.set_defaults(func=_support_request)
+
     k61157_parser = sub.add_parser("k61157-snippet", help="generate a K61157 profiles.h block")
     k61157_parser.add_argument("boot")
     k61157_parser.add_argument("-o", "--out", default="k61157-profile.h")
@@ -303,7 +352,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError, K61157Error, RunError, NativeBuildError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError, K61157Error, RunError, NativeBuildError, support.SupportError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 
