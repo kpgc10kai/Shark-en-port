@@ -45,6 +45,20 @@ class PortTests(unittest.TestCase):
         self.assertIn("--apply", command)
         self.assertNotIn("--apply-native", command)
 
+    def test_exact_next_when_mapped(self):
+        import tempfile
+        from pathlib import Path as P
+        with tempfile.TemporaryDirectory() as td:
+            path = P(td) / "app/app/src/main/java/com/shark/kty/MainActivity.kt"
+            path.parent.mkdir(parents=True)
+            path.write_text('"6.12.69-test" to ExploitKind.CVE61269,', encoding="utf-8")
+            command = next_command(
+                {"classification": "exact", "engine": "k61269", "kernel": "6.12.69-test"},
+                "boot.img", Path("base.json"), td,
+            )
+        self.assertIn("--build", command)
+        self.assertNotIn("--apply", command)
+
     def test_same_layout_next(self):
         report = {"classification": "same-layout", "engine": "k61269"}
         command = next_command(report, "boot.img", Path("base.json"), "/repo")

@@ -13,6 +13,27 @@ from .pipeline import classify
 HERE = Path(__file__).resolve().parent
 DEFAULT_BASELINES = HERE.parent / "baselines"
 NATIVE_AUTO = {"k61269", "k61258", "k66118", "k61821"}
+MAPPING_FILE = Path("app/app/src/main/java/com/shark/kty/MainActivity.kt")
+NATIVE_FILES = {
+    "k61269": "exploit/src/K61269_plant.c",
+    "k61258": "exploit/src/K61258_plant.c",
+    "k66118": "exploit/src/K66118_plant.c",
+    "k61821": "exploit/src/K61821_plant.c",
+}
+
+
+def _mapped(repo: str | None, kernel: str) -> bool:
+    if not repo:
+        return False
+    path = Path(repo) / MAPPING_FILE
+    return path.exists() and kernel in path.read_text(encoding="utf-8", errors="replace")
+
+
+def _native_present(repo: str | None, engine: str, kernel: str) -> bool:
+    if not repo or engine not in NATIVE_FILES:
+        return False
+    path = Path(repo) / NATIVE_FILES[engine]
+    return path.exists() and kernel in path.read_text(encoding="utf-8", errors="replace")
 
 
 class PortError(RuntimeError):
@@ -79,6 +100,8 @@ def explain(report: dict[str, Any], baseline_path: Path) -> str:
         "",
     ]
     diffs = report["differences"]
+    if report.get("mapping_present"):
+        lines.append("Mapping: already present")
     if not diffs:
         lines.append("Result : exact match")
     else:
@@ -110,8 +133,12 @@ def next_command(report: dict[str, Any], boot: str, baseline: Path, repo: str | 
     repo_part = f" --repo {repo}" if repo else " --repo /path/to/Shark-en"
     base = f"shark-port pipeline {boot} --baseline {baseline}"
     if kind == "exact":
+        if _mapped(repo, report.get("kernel", "")):
+            return f"{base}{repo_part} --build"
         return f"{base}{repo_part} --apply"
     if kind == "same-layout" and engine in NATIVE_AUTO:
+        if _native_present(repo, engine, report.get("kernel", "")) and _mapped(repo, report.get("kernel", "")):
+            return f"{base}{repo_part} --build"
         return f"{base}{repo_part} --apply-native"
     if kind == "same-layout" and engine == "k61157":
         return f"shark-port k61157-snippet {boot} -o k61157-profile.h"
@@ -134,6 +161,13 @@ def run(
     else:
         baseline_path = choose_baseline(profile, baseline_dir)
     result = classify(profile, load(baseline_path))
+    kernel_version = profile.get("kernel", "")
+    mapped = _mapped(repo, kernel_version)
+    native = _native_present(repo, profile.get("engine", ""), kernel_version)
+    if result["classification"] == "exact" and mapped:
+        result["recommended_action"] = "Mapping already present; build and verify."
+    elif result["classification"] == "same-layout" and mapped and native:
+        result["recommended_action"] = "Native profile and mapping already present; build and verify."
     report = {
         "kernel": kernel.release,
         "engine": profile.get("engine"),
@@ -141,6 +175,8 @@ def run(
         "baseline": str(baseline_path),
         "boot_sha256": kernel.boot_sha256,
         "image_sha256": kernel.image_sha256,
+        "mapping_present": mapped,
+        "native_present": native,
         "profile": profile,
         **result,
     }

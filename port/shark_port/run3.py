@@ -14,7 +14,10 @@ class RunError(RuntimeError):
 
 def latest_log(directory: str | Path) -> Path:
     root = Path(directory)
-    files = sorted(root.rglob("*.txt"), key=lambda p: p.stat().st_mtime, reverse=True)
+    files = sorted(
+        (p for p in root.rglob("*") if p.suffix in (".txt", ".log")),
+        key=lambda p: p.stat().st_mtime, reverse=True,
+    )
     if not files:
         raise RunError(f"no .txt log under {root}")
     return files[0]

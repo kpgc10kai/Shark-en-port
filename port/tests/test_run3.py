@@ -19,6 +19,9 @@ class Run3Tests(unittest.TestCase):
             root = Path(td)
             (root / "a.txt").write_text("a", encoding="utf-8")
             (root / "b.txt").write_text("b", encoding="utf-8")
+            import os
+            os.utime(root / "a.txt", (1, 1))
+            os.utime(root / "b.txt", (2, 2))
             self.assertEqual(latest_log(root).name, "b.txt")
 
     def test_three_good_boots(self):
