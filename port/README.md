@@ -4,8 +4,8 @@ PC-side profile derivation for [Shark-en-port](../README.md).
 
 ## Status
 
-Early Phase 1. The CLI works for the currently implemented engine adapters;
-the output is a candidate profile, not a support promise.
+Phase 1. The CLI covers `k61157`, `k61258`, `k61269`, `k66118` and `k61821`
+adapters. The output is a candidate profile, not a support promise.
 
 ## Requirements
 

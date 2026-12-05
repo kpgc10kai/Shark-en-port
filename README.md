@@ -28,7 +28,8 @@ generated profile will work.
 
 ## Status
 
-Phase 1 is in progress: the PC-side `shark-port` CLI.
+Phase 1 is complete: the PC-side `shark-port` CLI derives and compares
+profiles for the known engine families. Phase 2 is the app-side import path.
 
 ```text
 Phase 1  PC CLI: boot.img -> profile.json + validation report
