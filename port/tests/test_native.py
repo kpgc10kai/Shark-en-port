@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from shark_port.native import NativePatchError, add_native_profile
+from shark_port.native import NativePatchError, add_native_profile, preview
 
 
 def _profile():
@@ -89,6 +89,19 @@ class NativePatchTests(unittest.TestCase):
             path.write_text(source, encoding="utf-8")
             self.assertEqual(add_native_profile(td, profile), "native profile added")
             self.assertIn("UINT64_C(0x1)", path.read_text(encoding="utf-8"))
+
+    def test_preview_does_not_write(self):
+        block = preview(_profile())
+        self.assertIn('"6.12.69-test"', block)
+        self.assertIn("0x10ULL", block)
+
+    def test_backup_created(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "exploit/src/K61269_plant.c"
+            path.parent.mkdir(parents=True)
+            path.write_text(SOURCE, encoding="utf-8")
+            add_native_profile(td, _profile(), backup=True)
+            self.assertTrue(path.with_name(path.name + ".shark-port.bak").exists())
 
     def test_unsupported_engine(self):
         profile = _profile()

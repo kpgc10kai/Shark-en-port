@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -78,22 +79,24 @@ def classify(profile: dict[str, Any], baseline: dict[str, Any]) -> dict[str, Any
     }
 
 
-def _mapping_line(kernel: str, engine: str) -> str:
+def mapping_line(kernel: str, engine: str) -> str:
     enum = ENGINE_ENUM.get(engine)
     if not enum:
         raise PipelineError(f"no app enum for {engine}")
     return f'            "{kernel}" to ExploitKind.{enum},'
 
 
-def apply_mapping(repo: str | Path, profile: dict[str, Any]) -> str:
+def apply_mapping(repo: str | Path, profile: dict[str, Any], backup: bool = False) -> str:
     path = Path(repo) / MAPPING_FILE
     if not path.exists():
         raise PipelineError(f"mapping file not found: {path}")
     kernel = profile.get("kernel", "")
-    line = _mapping_line(kernel, profile.get("engine", ""))
+    line = mapping_line(kernel, profile.get("engine", ""))
     text = path.read_text(encoding="utf-8")
     if kernel in text:
         return "already mapped"
+    if backup:
+        shutil.copy2(path, path.with_name(path.name + ".shark-port.bak"))
     lines = text.splitlines()
     try:
         start = next(i for i, value in enumerate(lines) if "private val PROFILE_BY_RELEASE" in value)

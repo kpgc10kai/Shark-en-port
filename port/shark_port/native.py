@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 from pathlib import Path
 
 TABLES = {
@@ -93,7 +94,11 @@ def _entry(profile: dict) -> str:
     )
 
 
-def add_native_profile(repo: str | Path, profile: dict) -> str:
+def preview(profile: dict) -> str:
+    return _entry(profile)
+
+
+def add_native_profile(repo: str | Path, profile: dict, backup: bool = False) -> str:
     engine = profile.get("engine", "")
     if engine not in TABLES:
         raise NativePatchError(f"native auto-patch is not supported for {engine}")
@@ -104,6 +109,8 @@ def add_native_profile(repo: str | Path, profile: dict) -> str:
     text = path.read_text(encoding="utf-8")
     if profile["kernel"] in text:
         return "native profile already present"
+    if backup:
+        shutil.copy2(path, path.with_name(path.name + ".shark-port.bak"))
     marker = f"static const struct {struct} {table}[] = {{"
     start = text.find(marker)
     if start < 0:

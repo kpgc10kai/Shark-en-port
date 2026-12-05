@@ -15,7 +15,7 @@ from .payload import PayloadError
 from . import pipeline
 from . import port as port_tool
 from .build import BuildError, build_apk
-from .native import NativePatchError, add_native_profile
+from .native import NativePatchError, add_native_profile, preview
 from .k61157 import K61157Error, write_snippet
 from . import adb
 from .validate import ValidationError, validate
@@ -140,19 +140,25 @@ def _pipeline(args: argparse.Namespace) -> int:
         f"{report['recommended_action']}",
         file=sys.stderr,
     )
+    if args.preview_native:
+        if report["classification"] != "same-layout":
+            raise pipeline.PipelineError("--preview-native is only for a same-layout profile")
+        print(preview(report["profile"]))
+        print("mapping:", pipeline.mapping_line(report["profile"]["kernel"], report["profile"]["engine"]))
+        return 0
     if args.apply:
         if report["classification"] != "exact":
             raise pipeline.PipelineError("mapping patch is only automatic for an exact profile")
         if not args.repo:
             raise pipeline.PipelineError("--apply requires --repo")
-        print(pipeline.apply_mapping(args.repo, report["profile"]))
+        print(pipeline.apply_mapping(args.repo, report["profile"], args.backup))
     if args.apply_native:
         if report["classification"] != "same-layout":
             raise pipeline.PipelineError("--apply-native is only for a same-layout profile")
         if not args.repo:
             raise pipeline.PipelineError("--apply-native requires --repo")
-        print(add_native_profile(args.repo, report["profile"]))
-        print(pipeline.apply_mapping(args.repo, report["profile"]))
+        print(add_native_profile(args.repo, report["profile"], args.backup))
+        print(pipeline.apply_mapping(args.repo, report["profile"], args.backup))
     if args.build:
         if not args.repo:
             raise pipeline.PipelineError("--build requires --repo")
@@ -216,6 +222,8 @@ def main(argv: list[str] | None = None) -> int:
     pipeline_parser.add_argument("--repo", help="Shark-en checkout for --apply")
     pipeline_parser.add_argument("--apply", action="store_true", help="add the PROFILE_BY_RELEASE mapping for an exact profile")
     pipeline_parser.add_argument("--apply-native", action="store_true", help="add a same-layout native table entry and mapping")
+    pipeline_parser.add_argument("--preview-native", action="store_true", help="print the native entry without writing")
+    pipeline_parser.add_argument("--backup", action="store_true", help="keep .shark-port.bak before patching")
     pipeline_parser.add_argument("--build", action="store_true", help="build an APK from --repo")
     pipeline_parser.add_argument("--variant", choices=["debug", "release"], default="debug")
     pipeline_parser.add_argument("--version-name", default="0.1.0-port")
