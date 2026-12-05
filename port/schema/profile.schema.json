@@ -14,15 +14,66 @@
     "kernel_version_line": {"type": "string"},
     "boot_sha256": {"type": "string", "pattern": "^[0-9A-F]{64}$"},
     "image_sha256": {"type": "string", "pattern": "^[0-9A-F]{64}$"},
+    "notes": {"type": "array", "items": {"type": "string"}},
     "profile": {
       "type": "object",
-      "required": [
-        "timer_site", "timer_low21", "copy_low21",
-        "selinux_state", "panic_on_warn", "root_user",
-        "init_user_ns", "init_ucounts", "init_groups",
-        "task_cred", "cred_uid", "k_itimer_it"
-      ],
-      "additionalProperties": {"type": "integer", "minimum": 0}
+      "additionalProperties": {"type": "integer", "minimum": 0},
+      "properties": {
+        "timer_site": {"type": "integer"},
+        "timer_low21": {"type": "integer"},
+        "copy_low21": {"type": "integer"},
+        "copy_site": {"type": "integer"},
+        "selinux_state": {"type": "integer"},
+        "panic_on_warn": {"type": "integer"},
+        "root_user": {"type": "integer"},
+        "init_user_ns": {"type": "integer"},
+        "init_ucounts": {"type": "integer"},
+        "init_groups": {"type": "integer"},
+        "task_cred": {"type": "integer"},
+        "task_real_cred": {"type": "integer"},
+        "cred_uid": {"type": "integer"},
+        "cred_gid": {"type": "integer"},
+        "cred_cap_inheritable": {"type": "integer"},
+        "cred_cap_permitted": {"type": "integer"},
+        "cred_cap_effective": {"type": "integer"},
+        "cred_cap_bset": {"type": "integer"},
+        "cred_cap_ambient": {"type": "integer"},
+        "cred_user": {"type": "integer"},
+        "cred_user_ns": {"type": "integer"},
+        "cred_ucounts": {"type": "integer"},
+        "cred_group_info": {"type": "integer"},
+        "cred_security": {"type": "integer"},
+        "k_itimer_it": {"type": "integer"},
+        "size_task_struct": {"type": "integer"},
+        "size_cred": {"type": "integer"},
+        "size_k_itimer": {"type": "integer"},
+        "timer_link": {"type": "integer"},
+        "rb_alloc_link": {"type": "integer"},
+        "selinux_link": {"type": "integer"},
+        "user_ns_link": {"type": "integer"},
+        "root_user_link": {"type": "integer"},
+        "groups_link": {"type": "integer"},
+        "ucounts_link": {"type": "integer"},
+        "task_link": {"type": "integer"},
+        "task_bytes": {"type": "integer"}
+      },
+      "anyOf": [
+        {
+          "required": [
+            "timer_site", "timer_low21", "copy_low21",
+            "selinux_state", "panic_on_warn", "root_user",
+            "init_user_ns", "init_ucounts", "init_groups",
+            "task_cred", "cred_uid", "k_itimer_it"
+          ]
+        },
+        {
+          "required": [
+            "timer_link", "rb_alloc_link", "selinux_link",
+            "user_ns_link", "root_user_link", "groups_link",
+            "ucounts_link", "task_link", "task_bytes"
+          ]
+        }
+      ]
     },
     "sites": {
       "type": "object",

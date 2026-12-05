@@ -32,28 +32,47 @@ def _parse_symbols(path: Path) -> dict[str, list[int]]:
     return symbols
 
 
-def derive(image: bytes) -> tuple[dict[str, int | None], dict[str, list[int]], str]:
-    vendor = Path(__file__).resolve().parent.parent / "vendor" / "derive_offsets.py"
+def _run(script: str, image: bytes) -> tuple[Path, str, tempfile.TemporaryDirectory]:
+    vendor = Path(__file__).resolve().parent.parent / "vendor" / script
     if not vendor.exists():
         raise DeriveError(f"missing vendor extractor: {vendor}")
-
-    with tempfile.TemporaryDirectory(prefix="shark-port-") as td:
-        tmp = Path(td)
-        (tmp / "Image").write_bytes(image)
-        proc = subprocess.run(
-            [sys.executable, str(vendor), "Image"],
-            cwd=tmp,
-            capture_output=True,
-            text=True,
-            timeout=300,
+    td = tempfile.TemporaryDirectory(prefix="shark-port-")
+    tmp = Path(td.name)
+    (tmp / "Image").write_bytes(image)
+    proc = subprocess.run(
+        [sys.executable, str(vendor), "Image"],
+        cwd=tmp,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    if proc.returncode != 0:
+        td.cleanup()
+        raise DeriveError(
+            "kernel extraction failed:\n" + (proc.stderr or proc.stdout)[-4000:]
         )
-        if proc.returncode != 0:
-            raise DeriveError(
-                "BTF/kallsyms extraction failed:\n"
-                + (proc.stderr or proc.stdout)[-4000:]
-            )
+    return tmp, proc.stdout, td
+
+
+def derive(image: bytes) -> tuple[dict[str, int | None], dict[str, list[int]], str]:
+    tmp, log, td = _run("derive_offsets.py", image)
+    try:
         values_path = tmp / "static-values.txt"
         symbols_path = tmp / "kallsyms.txt"
         if not values_path.exists() or not symbols_path.exists():
             raise DeriveError("extractor did not produce static-values.txt/kallsyms.txt")
-        return _parse_values(values_path), _parse_symbols(symbols_path), proc.stdout
+        return _parse_values(values_path), _parse_symbols(symbols_path), log
+    finally:
+        td.cleanup()
+
+
+def derive_symbols(image: bytes) -> tuple[dict[str, list[int]], str]:
+    """For engines whose build has no embedded BTF (for example 6.18.21)."""
+    tmp, log, td = _run("derive_symbols.py", image)
+    try:
+        symbols_path = tmp / "kallsyms.txt"
+        if not symbols_path.exists():
+            raise DeriveError("symbol extractor did not produce kallsyms.txt")
+        return _parse_symbols(symbols_path), log
+    finally:
+        td.cleanup()

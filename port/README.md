@@ -4,9 +4,9 @@ PC-side profile derivation for [Shark-en-port](../README.md).
 
 ## Status
 
-Phase 1. Derivation is verified for `k61157`, `k61258` and `k61269`. The
-`k66118` and `k61821` adapters exist but are not yet exercised against a real
-boot image. The output is a candidate profile, not a support promise.
+Phase 1. Derivation is verified for all five adapters: `k61157`, `k61258`,
+`k61269`, `k66118` and `k61821`. The output is a candidate profile, not a
+support promise.
 
 ## Requirements
 
@@ -50,6 +50,8 @@ regression check for the derivation logic.
 - `k61157-op12.json` - OnePlus 12 `g3d5d515`, OP12 engine
 - `k61258-g925a.json` - OPPO Find X9 `g925a103d`
 - `k61269-g242.json` - OnePlus 15 `g242e1a07`
+- `k61821-gf957.json` - OnePlus 16 `gf957accaf` (no BTF; symbols only)
+- `k66118-gc4127.json` - OnePlus 13 `gc4127a25dcf`
 
 For `k61157-op12`, the engine uses `k_itimer=0x80` while BTF reports `0x78`;
 that known engine-specific offset is recorded separately in the baseline and is
@@ -58,7 +60,8 @@ not treated as a derivation error.
 ## Engines
 
 The adapters cover `k61157`, `k61258`, `k61269`, `k66118` and `k61821`. The
-schema is shared, but each engine has different required fields and code paths.
+schema uses engine-specific fields; K61821 is symbol-only because its builds
+omit embedded BTF.
 
 ## Limitations
 

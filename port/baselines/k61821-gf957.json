@@ -1,0 +1,15 @@
+{
+  "engine": "k61821",
+  "kernel": "6.18.21-android17-5-gf957accaf563-ab15926176-4k",
+  "profile": {
+    "timer_link": "0xffffffc0803d7880",
+    "rb_alloc_link": "0xffffffc0806b0a50",
+    "selinux_link": "0xffffffc082979630",
+    "user_ns_link": "0xffffffc0826f10d8",
+    "root_user_link": "0xffffffc0826f1388",
+    "groups_link": "0xffffffc0826f2a48",
+    "ucounts_link": "0xffffffc0826f2f08",
+    "task_link": "0xffffffc08020f904",
+    "task_bytes": 5248
+  }
+}

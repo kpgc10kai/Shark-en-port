@@ -28,9 +28,9 @@ generated profile will work.
 
 ## Status
 
-Phase 1 is implemented for `k61157`, `k61258` and `k61269`; the `k66118` and
-`k61821` adapters still need engine-specific validation. Phase 2 is the app-side
-import path.
+Phase 1 is complete: all five PC-side adapters (`k61157`, `k61258`, `k61269`,
+`k66118`, `k61821`) are implemented and compared against known boot images.
+Phase 2 is the app-side import path.
 
 ```text
 Phase 1  PC CLI: boot.img -> profile.json + validation report
