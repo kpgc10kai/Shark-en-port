@@ -11,6 +11,7 @@ from .compare import CompareError, compare, load
 from .derive import DeriveError
 from .engines import ProfileError, build_profile, select_engine
 from .payload import PayloadError
+from .validate import ValidationError, validate
 
 
 def _check_kernel(kernel, expected: str | None) -> None:
@@ -54,6 +55,17 @@ def _derive(args: argparse.Namespace) -> int:
     return 0
 
 
+def _validate(args: argparse.Namespace) -> int:
+    errors = validate(load(args.profile))
+    if errors:
+        print("profile is invalid:", file=sys.stderr)
+        for error in errors:
+            print(f"  {error}", file=sys.stderr)
+        return 1
+    print("profile is valid")
+    return 0
+
+
 def _compare(args: argparse.Namespace) -> int:
     errors = compare(load(args.profile), load(args.baseline))
     if errors:
@@ -89,10 +101,14 @@ def main(argv: list[str] | None = None) -> int:
     compare_parser.add_argument("baseline")
     compare_parser.set_defaults(func=_compare)
 
+    validate_parser = sub.add_parser("validate", help="validate a profile JSON without a baseline")
+    validate_parser.add_argument("profile")
+    validate_parser.set_defaults(func=_validate)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 

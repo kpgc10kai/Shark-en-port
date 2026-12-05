@@ -36,9 +36,10 @@ profile.json
 The input may be an Android `boot.img`, a ZIP containing `boot.img`, or a full
 OTA ZIP containing `payload.bin` with a `boot` partition.
 
-Compare a result with a known baseline:
+Validate the JSON structure, or compare it with a known baseline:
 
 ```bash
+shark-port validate profile.json
 shark-port compare profile.json baselines/k61258-g925a.json
 ```
 
