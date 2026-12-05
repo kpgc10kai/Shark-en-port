@@ -184,7 +184,7 @@ for x in (2.2, 5.6, 9.0):
     add_arrow(s, x, 3.48, 0.45, 0.55, GRAY, "down")
 items = [
     (0.9, "exact", "全項目一致", GREEN_L, GREEN, "mapping を追加\n（--apply）", "build"),
-    (4.9, "same-layout", "BTF は同じ\nsites/data が違う", AMBER_L, AMBER, "K61269/K61258 は自動\nK66118/K61821 は手動", "build"),
+    (4.9, "same-layout", "BTF は同じ\nsites/data が違う", AMBER_L, AMBER, "K61269/K61258/K66118/K61821\nは自動（K61157 は手動）", "build"),
     (8.9, "different-layout", "BTF layout が違う", RED_L, RED, "engine / profile の\n設計が必要", "stop"),
 ]
 for x, name, desc, fill, line, action, _ in items:
@@ -192,7 +192,7 @@ for x, name, desc, fill, line, action, _ in items:
     add_text(s, x + 0.08, 4.95, 3.3, 0.55, desc, 10, NAVY)
     add_box(s, x, 5.55, 3.45, 0.75, action, WHITE, line, 10)
 add_text(s, 0.9, 6.55, 11.4, 0.3, "exact / same-layout は build へ。different-layout は停止して設計レビュー。", 10, GRAY)
-footer(s, "exact は mapping 自動。same-layout は K61269/K61258 を自動、K66118/K61821 は手動。")
+footer(s, "exact は mapping 自動。same-layout は K61157 以外を自動。")
 s.notes_slide.notes_text_frame.text = "分類は exact / same-layout / different-layout の3つ。exact だけが mapping の自動 patch 対象。same-layout は native profile の追加、different-layout は設計レビューに進む。"
 
 # Slide 4: 3/3 loop
@@ -233,7 +233,7 @@ rows = [
     ("2", "derive", "shark-port derive", "実装済み"),
     ("3", "compare", "shark-port compare / pipeline", "実装済み"),
     ("4", "差分分類", "pipeline report", "実装済み"),
-    ("5", "mapping / native", "--apply / --apply-native", "一部（K61269/K61258）"),
+    ("5", "mapping / native", "--apply / --apply-native", "自動（K61157以外）"),
     ("6", "APK build", "pipeline --build", "実装済み"),
     ("7", "3/3", "device + verify-log", "一部（実機未接続）"),
 ]
@@ -258,8 +258,8 @@ for i, row in enumerate(rows, start=1):
         cell.fill.solid(); cell.fill.fore_color.rgb = WHITE if i % 2 else LGRAY
         for p in cell.text_frame.paragraphs:
             p.font.name = FONT; p.font.size = Pt(10); p.font.color.rgb = NAVY
-add_text(s, 0.55, 6.55, 12.0, 0.35, "次の実装候補: K66118 / K61821 native profile patch / ADB ログ回収の統合", 11, TEAL_DARK, True)
-footer(s, "exact mapping と K61269/K61258 native patch は自動。3/3 は PC 補助。")
+add_text(s, 0.55, 6.55, 12.0, 0.35, "次の実装候補: K61157 の半自動対応 / ADB ログ回収の統合", 11, TEAL_DARK, True)
+footer(s, "exact mapping と K61157以外の native patch は自動。3/3 は PC 補助。")
 s.notes_slide.notes_text_frame.text = "現状の実装状況。derive / compare / classify / build / verify-log は実装済み。exact の mapping patch は可能だが、same-layout の native patch はこれから。3/3 は PC 補助。"
 
 # Slide 6: boundary / next
@@ -267,7 +267,7 @@ s = prs.slides.add_slide(prs.slide_layouts[6])
 bg(s)
 add_title(s, "PC と人の境界 / 次の実装", "「PC で完結」の範囲を明確にする")
 add_box(s, 0.55, 1.55, 3.85, 0.55, "PC がやること", TEAL, TEAL, 14, NAVY, True)
-pc = ["入力解析 / derive", "baseline compare / 差分", "exact mapping patch", "APK build", "ログ回収 / 3/3 判定"]
+pc = ["入力解析 / derive", "baseline compare / 差分", "exact / same-layout patch", "APK build", "ログ回収 / 3/3 判定"]
 for i, text in enumerate(pc):
     add_box(s, 0.55, 2.25 + i*0.62, 3.85, 0.48, "• " + text, WHITE, TEAL_DARK, 11)
 add_box(s, 4.75, 1.55, 3.75, 0.55, "人がやること", AMBER, AMBER, 14, NAVY, True)
@@ -275,10 +275,10 @@ human = ["OTA / boot.img を用意", "端末を USB 接続", "One-click を押�
 for i, text in enumerate(human):
     add_box(s, 4.75, 2.25 + i*0.62, 3.75, 0.48, "• " + text, AMBER_L, AMBER, 11)
 add_box(s, 8.80, 1.55, 3.9, 0.55, "まだ自動化しない", RED, RED, 14, WHITE, True)
-nots = ["未知 engine / 新 exploit", "K66118 / K61821 native patch", "完全自動 3/3（UI 操作）"]
+nots = ["未知 engine / 新 exploit", "K61157 native patch", "完全自動 3/3（UI 操作）"]
 for i, text in enumerate(nots):
     add_box(s, 8.80, 2.25 + i*0.62, 3.9, 0.48, "• " + text, RED_L, RED, 11)
-add_box(s, 0.55, 5.85, 12.15, 0.75, "次の実装: K66118 / K61821 native patch と、ADB ログ回収の pipeline 統合", WHITE, TEAL_DARK, 12, NAVY, True)
+add_box(s, 0.55, 5.85, 12.15, 0.75, "次の実装: K61157 の半自動対応と、ADB ログ回収の pipeline 統合", WHITE, TEAL_DARK, 12, NAVY, True)
 footer(s, "完全自動 3/3 は UI Automator 依存で壊れやすいため、PC 補助を採用。")
 s.notes_slide.notes_text_frame.text = "PC と人の境界。PC は解析、patch、build、ログ判定。人は OTA 用意、接続、One-click、再起動、Logs export。未知 engine と完全自動 UI 操作は対象外。"
 
