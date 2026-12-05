@@ -62,11 +62,18 @@ def _decompress(kernel: bytes) -> bytes:
 
 def extract_kernel(boot_path: str | Path) -> KernelImage:
     path = Path(boot_path)
-    data = path.read_bytes()
-    if data[:2] == b"PK":
+    with path.open("rb") as f:
+        magic = f.read(4)
+    if magic[:2] == b"PK":
         from .payload import extract_boot_from_ota
 
         data = extract_boot_from_ota(path)
+    elif magic == b"CrAU":
+        from .payload import extract_boot_from_payload
+
+        data = extract_boot_from_payload(path)
+    else:
+        data = path.read_bytes()
     return extract_kernel_bytes(data, str(path))
 
 
