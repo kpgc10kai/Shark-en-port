@@ -13,8 +13,16 @@ from .engines import ProfileError, build_profile, select_engine
 from .payload import PayloadError
 
 
+def _check_kernel(kernel, expected: str | None) -> None:
+    if expected and kernel.release != expected:
+        raise ProfileError(
+            f"kernel mismatch: boot.img={kernel.release!r} expected={expected!r}"
+        )
+
+
 def _inspect(args: argparse.Namespace) -> int:
     kernel = extract_kernel(args.boot)
+    _check_kernel(kernel, args.expect_kernel)
     engine = select_engine(kernel.release)
     print(
         json.dumps(
@@ -33,6 +41,7 @@ def _inspect(args: argparse.Namespace) -> int:
 
 def _derive(args: argparse.Namespace) -> int:
     kernel = extract_kernel(args.boot)
+    _check_kernel(kernel, args.expect_kernel)
     profile = build_profile(kernel, str(Path(args.boot).resolve()))
     if args.device:
         profile["device"] = args.device
@@ -65,10 +74,12 @@ def main(argv: list[str] | None = None) -> int:
 
     inspect = sub.add_parser("inspect", help="show kernel identity and engine")
     inspect.add_argument("boot")
+    inspect.add_argument("--expect-kernel", help="fail unless this exact uname -r matches")
     inspect.set_defaults(func=_inspect)
 
     derive = sub.add_parser("derive", help="derive a profile JSON from boot.img")
     derive.add_argument("boot")
+    derive.add_argument("--expect-kernel", help="fail unless this exact uname -r matches")
     derive.add_argument("-o", "--output")
     derive.add_argument("--device", help="optional device label for the profile")
     derive.set_defaults(func=_derive)

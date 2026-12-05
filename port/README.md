@@ -11,7 +11,7 @@ the output is a candidate profile, not a support promise.
 
 - Python 3.10+
 - `capstone` and `lz4` (`pip install -e .` installs both)
-- an exact Android `boot.img` for the device
+- an exact Android `boot.img` or OTA for the device
 
 ## Usage
 
@@ -22,17 +22,8 @@ shark-port inspect /path/to/boot.img
 shark-port derive /path/to/boot.img -o profile.json --device "My device"
 ```
 
-`inspect` prints:
-
-```text
-kernel release
-engine name
-boot.img SHA-256
-raw Image SHA-256
-Linux version line
-```
-
-`derive` additionally writes:
+`inspect` prints the kernel release, engine name, boot/image SHA-256 and the
+Linux version line. `derive` additionally writes:
 
 ```text
 profile.json
@@ -41,15 +32,38 @@ profile.json
   extractor   tail of the BTF/kallsyms log
 ```
 
+The input may be an Android `boot.img`, a ZIP containing `boot.img`, or a full
+OTA ZIP containing `payload.bin` with a `boot` partition.
+
+Compare a result with a known baseline:
+
+```bash
+shark-port compare profile.json baselines/k61258-g925a.json
+```
+
+## Known baselines
+
+`baselines/` contains constants recovered from known boot images. This is the
+regression check for the derivation logic.
+
+- `k61157-op12.json` - OnePlus 12 `g3d5d515`, OP12 engine
+- `k61258-g925a.json` - OPPO Find X9 `g925a103d`
+- `k61269-g242.json` - OnePlus 15 `g242e1a07`
+
+For `k61157-op12`, the engine uses `k_itimer=0x80` while BTF reports `0x78`;
+that known engine-specific offset is recorded separately in the baseline and is
+not treated as a derivation error.
+
 ## Engines
 
-The first adapter covers the 6.12.x `k61269` profile. The schema is shared, but
-each engine has different required fields and code paths.
+The adapters cover `k61157`, `k61258`, `k61269`, `k66118` and `k61821`. The
+schema is shared, but each engine has different required fields and code paths.
 
 ## Limitations
 
-- Compression support is currently raw Image, gzip, xz and LZ4. Zstd is rejected.
-- Full OTA / `payload.bin` processing is not implemented yet.
+- Compression support covers raw Image, gzip, xz and LZ4 (frame and legacy).
+  Zstd is rejected.
+- OTA extraction currently expects a `boot` partition inside `payload.bin`.
 - A generated profile must still be tested on the device. The script cannot
   prove that the exploit will be stable.
 - A wrong profile can panic or bootloop the device. Keep a full OTA and a
