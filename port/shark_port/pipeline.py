@@ -79,6 +79,22 @@ def classify(profile: dict[str, Any], baseline: dict[str, Any]) -> dict[str, Any
     }
 
 
+def new_profile(profile: dict[str, Any]) -> dict[str, Any]:
+    engine = profile.get("engine", "")
+    if engine == "k61157":
+        action = "No baseline. Generate a K61157 snippet and review it."
+    elif engine in {"k61269", "k61258", "k66118", "k61821"}:
+        action = "No baseline. Add a native profile from the derived fields, then map it."
+    else:
+        action = "No baseline and no supported native table for this engine."
+    return {
+        "classification": "new-profile",
+        "differences": {},
+        "recommended_action": action,
+        "mapping": {"kernel": profile.get("kernel"), "enum": ENGINE_ENUM.get(engine, "")},
+    }
+
+
 def mapping_line(kernel: str, engine: str) -> str:
     enum = ENGINE_ENUM.get(engine)
     if not enum:
@@ -110,18 +126,29 @@ def apply_mapping(repo: str | Path, profile: dict[str, Any], backup: bool = Fals
     return "mapping added"
 
 
-def run(boot: str, baseline: str, device: str | None = None) -> dict[str, Any]:
+def run(
+    boot: str,
+    baseline: str | None = None,
+    device: str | None = None,
+    no_baseline: bool = False,
+) -> dict[str, Any]:
     kernel = extract_kernel(boot)
     profile = build_profile(kernel, str(Path(boot).resolve()))
     if device:
         profile["device"] = device
-    base = load(baseline)
-    result = classify(profile, base)
+    if no_baseline:
+        result = new_profile(profile)
+        baseline_path = None
+    else:
+        if not baseline:
+            raise PipelineError("--baseline is required unless --no-baseline is used")
+        baseline_path = Path(baseline)
+        result = classify(profile, load(baseline_path))
     return {
         "kernel": kernel.release,
         "engine": profile.get("engine"),
         "device": device,
-        "baseline": str(Path(baseline).resolve()),
+        "baseline": str(baseline_path.resolve()) if baseline_path else None,
         "boot_sha256": kernel.boot_sha256,
         "image_sha256": kernel.image_sha256,
         "profile": profile,

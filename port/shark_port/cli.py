@@ -79,7 +79,7 @@ def _validate(args: argparse.Namespace) -> int:
 
 
 def _port(args: argparse.Namespace) -> int:
-    report = port_tool.run(args.boot, args.device, args.baseline, args.baselines_dir, args.repo)
+    report = port_tool.run(args.boot, args.device, args.baseline, args.baselines_dir, args.repo, args.no_baseline)
     if args.report:
         Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if args.json:
@@ -132,7 +132,7 @@ def _verify_log(args: argparse.Namespace) -> int:
 
 
 def _pipeline(args: argparse.Namespace) -> int:
-    report = pipeline.run(args.boot, args.baseline, args.device)
+    report = pipeline.run(args.boot, args.baseline, args.device, args.no_baseline)
     pipeline.write_report(report, args.report)
     print(
         f"{report['kernel']}\n"
@@ -141,8 +141,8 @@ def _pipeline(args: argparse.Namespace) -> int:
         file=sys.stderr,
     )
     if args.preview_native:
-        if report["classification"] != "same-layout":
-            raise pipeline.PipelineError("--preview-native is only for a same-layout profile")
+        if report["classification"] not in ("same-layout", "new-profile"):
+            raise pipeline.PipelineError("--preview-native needs a same-layout or new profile")
         print(preview(report["profile"]))
         print("mapping:", pipeline.mapping_line(report["profile"]["kernel"], report["profile"]["engine"]))
         return 0
@@ -153,8 +153,8 @@ def _pipeline(args: argparse.Namespace) -> int:
             raise pipeline.PipelineError("--apply requires --repo")
         print(pipeline.apply_mapping(args.repo, report["profile"], args.backup))
     if args.apply_native:
-        if report["classification"] != "same-layout":
-            raise pipeline.PipelineError("--apply-native is only for a same-layout profile")
+        if report["classification"] not in ("same-layout", "new-profile"):
+            raise pipeline.PipelineError("--apply-native needs a same-layout or new profile")
         if not args.repo:
             raise pipeline.PipelineError("--apply-native requires --repo")
         print(add_native_profile(args.repo, report["profile"], args.backup))
@@ -216,12 +216,13 @@ def main(argv: list[str] | None = None) -> int:
 
     pipeline_parser = sub.add_parser("pipeline", help="derive, compare and classify a port candidate")
     pipeline_parser.add_argument("boot")
-    pipeline_parser.add_argument("--baseline", required=True)
+    pipeline_parser.add_argument("--baseline")
     pipeline_parser.add_argument("--device")
     pipeline_parser.add_argument("--report")
     pipeline_parser.add_argument("--repo", help="Shark-en checkout for --apply")
     pipeline_parser.add_argument("--apply", action="store_true", help="add the PROFILE_BY_RELEASE mapping for an exact profile")
     pipeline_parser.add_argument("--apply-native", action="store_true", help="add a same-layout native table entry and mapping")
+    pipeline_parser.add_argument("--no-baseline", action="store_true", help="derive an unclassified new profile")
     pipeline_parser.add_argument("--preview-native", action="store_true", help="print the native entry without writing")
     pipeline_parser.add_argument("--backup", action="store_true", help="keep .shark-port.bak before patching")
     pipeline_parser.add_argument("--build", action="store_true", help="build an APK from --repo")
@@ -251,6 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     port_parser.add_argument("boot")
     port_parser.add_argument("--device")
     port_parser.add_argument("--baseline")
+    port_parser.add_argument("--no-baseline", action="store_true")
     port_parser.add_argument("--baselines-dir")
     port_parser.add_argument("--repo")
     port_parser.add_argument("--report")

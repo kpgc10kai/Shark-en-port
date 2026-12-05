@@ -138,6 +138,30 @@ next command
 It does not modify the repository. Pass `--baseline` to force a specific
 baseline, or `--json` for scripting.
 
+## 5. Unknown profile with no baseline
+
+If the device or firmware has no baseline at all:
+
+`ash
+shark-port port boot.img --no-baseline
+`
+
+The result is 
+ew-profile, not xact or same-layout. The tool prints the
+derived fields and the supported next action:
+
+`ash
+# K61269 / K61258 / K66118 / K61821
+shark-port pipeline boot.img --no-baseline \
+  --repo /path/to/Shark-en --apply-native --preview-native
+
+# K61157
+shark-port k61157-snippet boot.img -o k61157-profile.h
+`
+
+A new profile is not verified until it is built and tested on the matching
+device. --no-baseline does not skip that step.
+
 ## 5. Read the classification
 
 ### `exact`

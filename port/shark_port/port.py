@@ -8,7 +8,7 @@ from typing import Any
 from .bootimg import extract_kernel
 from .compare import load
 from .engines import build_profile
-from .pipeline import classify
+from .pipeline import classify, new_profile
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_BASELINES = HERE.parent / "baselines"
@@ -91,18 +91,21 @@ def _fmt(value: Any) -> str:
         return str(value)
 
 
-def explain(report: dict[str, Any], baseline_path: Path) -> str:
+def explain(report: dict[str, Any], baseline_path: Path | None) -> str:
     lines = [
         f"Kernel : {report['kernel']}",
         f"Engine : {report['engine']}",
         f"Input  : {report['boot_sha256']}",
-        f"Baseline: {baseline_path}",
+        f"Baseline: {baseline_path if baseline_path else 'none (new profile)'}",
         "",
     ]
     diffs = report["differences"]
     if report.get("mapping_present"):
         lines.append("Mapping: already present")
-    if not diffs:
+    if report["classification"] == "new-profile":
+        lines.append("Result : new profile (no baseline)")
+        lines.append("Layout : unknown until a baseline or a device test is available")
+    elif not diffs:
         lines.append("Result : exact match")
     else:
         lines.append(f"Result : {report['classification']}")
@@ -132,6 +135,12 @@ def next_command(report: dict[str, Any], boot: str, baseline: Path, repo: str | 
     engine = report["engine"]
     repo_part = f" --repo {repo}" if repo else " --repo /path/to/Shark-en"
     base = f"shark-port pipeline {boot} --baseline {baseline}"
+    if kind == "new-profile":
+        if engine in NATIVE_AUTO:
+            return f"shark-port pipeline {boot} --no-baseline{repo_part} --apply-native"
+        if engine == "k61157":
+            return f"shark-port k61157-snippet {boot} -o k61157-profile.h"
+        return "manual review required; no supported native table for this engine"
     if kind == "exact":
         if _mapped(repo, report.get("kernel", "")):
             return f"{base}{repo_part} --build"
@@ -151,16 +160,21 @@ def run(
     baseline: str | None = None,
     baseline_dir: str | None = None,
     repo: str | None = None,
+    no_baseline: bool = False,
 ) -> dict[str, Any]:
     kernel = extract_kernel(boot)
     profile = build_profile(kernel, str(Path(boot).resolve()))
     if device:
         profile["device"] = device
-    if baseline:
-        baseline_path = Path(baseline)
+    if no_baseline:
+        baseline_path = None
+        result = new_profile(profile)
     else:
-        baseline_path = choose_baseline(profile, baseline_dir)
-    result = classify(profile, load(baseline_path))
+        if baseline:
+            baseline_path = Path(baseline)
+        else:
+            baseline_path = choose_baseline(profile, baseline_dir)
+        result = classify(profile, load(baseline_path))
     kernel_version = profile.get("kernel", "")
     mapped = _mapped(repo, kernel_version)
     native = _native_present(repo, profile.get("engine", ""), kernel_version)
@@ -172,7 +186,7 @@ def run(
         "kernel": kernel.release,
         "engine": profile.get("engine"),
         "device": device,
-        "baseline": str(baseline_path),
+        "baseline": str(baseline_path) if baseline_path else None,
         "boot_sha256": kernel.boot_sha256,
         "image_sha256": kernel.image_sha256,
         "mapping_present": mapped,

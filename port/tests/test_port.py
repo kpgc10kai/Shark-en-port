@@ -39,6 +39,17 @@ class PortTests(unittest.TestCase):
             chosen = choose_baseline(_profile(), root)
         self.assertEqual(chosen.name, "a.json")
 
+    def test_new_profile_next_native(self):
+        report = {"classification": "new-profile", "engine": "k61269"}
+        command = next_command(report, "boot.img", None, "/repo")
+        self.assertIn("--no-baseline", command)
+        self.assertIn("--apply-native", command)
+
+    def test_new_profile_next_k61157(self):
+        report = {"classification": "new-profile", "engine": "k61157"}
+        command = next_command(report, "boot.img", None, "/repo")
+        self.assertIn("k61157-snippet", command)
+
     def test_exact_next(self):
         report = {"classification": "exact", "engine": "k61269"}
         command = next_command(report, "boot.img", Path("base.json"), "/repo")
