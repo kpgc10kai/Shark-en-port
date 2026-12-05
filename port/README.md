@@ -45,6 +45,28 @@ shark-port validate profile.json
 shark-port compare profile.json baselines/k61258-g925a.json
 ```
 
+
+## Port pipeline
+
+```bash
+shark-port pipeline boot.img \
+  --baseline baselines/k61258-g925a.json \
+  --device "My device" \
+  --report report.json
+```
+
+The report classifies the candidate:
+
+```text
+exact             all compared fields match
+same-layout       BTF layout matches, sites/data differ
+different-layout  BTF layout differs; native work needed
+```
+
+For an `exact` profile, `--apply --repo /path/to/Shark-en` adds the
+`PROFILE_BY_RELEASE` line. It refuses to patch a same-layout or different-layout
+profile automatically.
+
 ## Known baselines
 
 `baselines/` contains constants recovered from known boot images. This is the

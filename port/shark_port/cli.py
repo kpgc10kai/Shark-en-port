@@ -11,6 +11,7 @@ from .compare import CompareError, compare, load
 from .derive import DeriveError
 from .engines import ProfileError, build_profile, select_engine
 from .payload import PayloadError
+from . import pipeline
 from .validate import ValidationError, validate
 from .wire import to_wire
 
@@ -69,6 +70,24 @@ def _validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _pipeline(args: argparse.Namespace) -> int:
+    report = pipeline.run(args.boot, args.baseline, args.device)
+    pipeline.write_report(report, args.report)
+    print(
+        f"{report['kernel']}\n"
+        f"engine={report['engine']} classification={report['classification']}\n"
+        f"{report['recommended_action']}",
+        file=sys.stderr,
+    )
+    if args.apply:
+        if report["classification"] != "exact":
+            raise pipeline.PipelineError("mapping patch is only automatic for an exact profile")
+        if not args.repo:
+            raise pipeline.PipelineError("--apply requires --repo")
+        print(pipeline.apply_mapping(args.repo, report["profile"]))
+    return 0
+
+
 def _compare(args: argparse.Namespace) -> int:
     errors = compare(load(args.profile), load(args.baseline))
     if errors:
@@ -105,6 +124,15 @@ def main(argv: list[str] | None = None) -> int:
     compare_parser.add_argument("baseline")
     compare_parser.set_defaults(func=_compare)
 
+    pipeline_parser = sub.add_parser("pipeline", help="derive, compare and classify a port candidate")
+    pipeline_parser.add_argument("boot")
+    pipeline_parser.add_argument("--baseline", required=True)
+    pipeline_parser.add_argument("--device")
+    pipeline_parser.add_argument("--report")
+    pipeline_parser.add_argument("--repo", help="Shark-en checkout for --apply")
+    pipeline_parser.add_argument("--apply", action="store_true", help="add the PROFILE_BY_RELEASE mapping for an exact profile")
+    pipeline_parser.set_defaults(func=_pipeline)
+
     validate_parser = sub.add_parser("validate", help="validate a profile JSON without a baseline")
     validate_parser.add_argument("profile")
     validate_parser.set_defaults(func=_validate)
@@ -112,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 
