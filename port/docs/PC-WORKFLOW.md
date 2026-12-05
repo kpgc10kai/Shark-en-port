@@ -117,6 +117,27 @@ The input can also be an OTA:
 shark-port pipeline ota.zip --baseline ... --report report.json
 ```
 
+## 5. First look with `shark-port port`
+
+For a human-readable dry run, let the tool choose a baseline:
+
+```bash
+shark-port port boot.img --device "My device" --repo /path/to/Shark-en
+```
+
+It prints:
+
+```text
+kernel / engine / input SHA
+selected baseline
+exact / same-layout / different-layout
+field-level differences
+next command
+```
+
+It does not modify the repository. Pass `--baseline` to force a specific
+baseline, or `--json` for scripting.
+
 ## 5. Read the classification
 
 ### `exact`

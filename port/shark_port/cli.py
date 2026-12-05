@@ -13,6 +13,7 @@ from .derive import DeriveError
 from .engines import ProfileError, build_profile, select_engine
 from .payload import PayloadError
 from . import pipeline
+from . import port as port_tool
 from .build import BuildError, build_apk
 from .native import NativePatchError, add_native_profile
 from . import adb
@@ -72,6 +73,20 @@ def _validate(args: argparse.Namespace) -> int:
             print(f"  {error}", file=sys.stderr)
         return 1
     print("profile is valid")
+    return 0
+
+
+def _port(args: argparse.Namespace) -> int:
+    report = port_tool.run(args.boot, args.device, args.baseline, args.baselines_dir, args.repo)
+    if args.report:
+        Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(report["explanation"])
+        print()
+        print("Next command:")
+        print(report["next"])
     return 0
 
 
@@ -195,6 +210,16 @@ def main(argv: list[str] | None = None) -> int:
     verify_parser.add_argument("logs", nargs="+")
     verify_parser.set_defaults(func=_verify_log)
 
+    port_parser = sub.add_parser("port", help="dry-run analysis for a new profile")
+    port_parser.add_argument("boot")
+    port_parser.add_argument("--device")
+    port_parser.add_argument("--baseline")
+    port_parser.add_argument("--baselines-dir")
+    port_parser.add_argument("--repo")
+    port_parser.add_argument("--report")
+    port_parser.add_argument("--json", action="store_true")
+    port_parser.set_defaults(func=_port)
+
     device_parser = sub.add_parser("device", help="ADB install / launch / pull logs")
     device_sub = device_parser.add_subparsers(dest="device_command", required=True)
     install_parser = device_sub.add_parser("install")
@@ -218,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 
