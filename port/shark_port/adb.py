@@ -76,6 +76,12 @@ def _pull_debug_history(package: str, target: Path, serial: str | None) -> int:
     return count
 
 
+def reboot_reason(serial: str | None = None) -> dict:
+    reason = _run(_base(serial) + ["shell", "getprop", "ro.boot.bootreason"])
+    history = _run(_base(serial) + ["shell", "getprop", "persist.sys.boot.reason.history"])
+    return {"reason": reason, "history": history}
+
+
 def pull_logs(
     package: str = "com.shark.kty.port",
     out: str | Path = "logs",

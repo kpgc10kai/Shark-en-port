@@ -23,7 +23,7 @@ from .validate import ValidationError, validate
 from .wire import to_wire
 from .verify import VerifyError, verify_logs
 from .run3 import RunError, run_cycle
-from .diagnose import diagnose
+from .diagnose import classify_reboot_reason, diagnose
 from . import support
 
 
@@ -142,6 +142,14 @@ def _native_build(args: argparse.Namespace) -> int:
     print(f"native libs: {len(result['libs'])}")
     for name, digest in result['libs'].items():
         print(f"  {name}  {digest}")
+    return 0
+
+
+def _device_reboot_reason(args: argparse.Namespace) -> int:
+    info = adb.reboot_reason(args.serial)
+    print(f"reason: {info['reason']}")
+    print(f"class: {classify_reboot_reason(info['reason'])}")
+    print(f"history: {info['history']}")
     return 0
 
 
@@ -331,6 +339,9 @@ def main(argv: list[str] | None = None) -> int:
 
     device_parser = sub.add_parser("device", help="ADB install / launch / pull logs")
     device_sub = device_parser.add_subparsers(dest="device_command", required=True)
+    reason_parser = device_sub.add_parser("reboot-reason")
+    reason_parser.add_argument("--serial")
+    reason_parser.set_defaults(func=_device_reboot_reason)
     install_parser = device_sub.add_parser("install")
     install_parser.add_argument("apk")
     install_parser.add_argument("--serial")

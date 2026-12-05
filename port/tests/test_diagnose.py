@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from shark_port.diagnose import diagnose
+from shark_port.diagnose import classify_reboot_reason, diagnose
 
 GOOD = """uid=0(root) context=u:r:ksu:s0
 Enforcing
@@ -32,6 +32,11 @@ class DiagnoseTests(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
                 paths.append(str(path))
             return diagnose(paths)
+
+    def test_reboot_reason_classification(self):
+        self.assertEqual(classify_reboot_reason("reboot,opex_incremental_disable"), "oplus-ota")
+        self.assertEqual(classify_reboot_reason("reboot,shell"), "root-shell")
+        self.assertEqual(classify_reboot_reason("watchdog"), "kernel")
 
     def test_success_and_burst_is_runtime_unstable(self):
         report = self._run(GOOD, SELINUX_FAIL)

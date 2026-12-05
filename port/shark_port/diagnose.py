@@ -18,6 +18,19 @@ STAGE_RE = re.compile(r"(?:stage\s+([a-zA-Z0-9_-]+)\s+failed|FAIL=([a-zA-Z0-9_-]
 EXIT_RE = re.compile(r"(?:EXIT=|exploit exit=)(\d+)")
 
 
+def classify_reboot_reason(reason: str) -> str:
+    value = reason.lower()
+    if "opex_incremental" in value:
+        return "oplus-ota"
+    if "shell" in value:
+        return "root-shell"
+    if "watchdog" in value or "panic" in value:
+        return "kernel"
+    if "thermal" in value:
+        return "thermal"
+    return "unknown"
+
+
 def analyze_text(text: str) -> dict:
     stages = []
     for match in STAGE_RE.finditer(text):
