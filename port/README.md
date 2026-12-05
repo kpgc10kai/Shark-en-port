@@ -2,6 +2,8 @@
 
 PC-side profile derivation for [Shark-en-port](../README.md).
 
+Full PC workflow: [docs/PC-WORKFLOW.md](docs/PC-WORKFLOW.md).
+
 ## Status
 
 Phase 1. Derivation is verified for all five adapters: `k61157`, `k61258`,

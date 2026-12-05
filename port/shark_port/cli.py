@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from .derive import DeriveError
 from .engines import ProfileError, build_profile, select_engine
 from .payload import PayloadError
 from . import pipeline
+from .build import BuildError, build_apk
 from .validate import ValidationError, validate
 from .wire import to_wire
 
@@ -85,6 +87,22 @@ def _pipeline(args: argparse.Namespace) -> int:
         if not args.repo:
             raise pipeline.PipelineError("--apply requires --repo")
         print(pipeline.apply_mapping(args.repo, report["profile"]))
+    if args.build:
+        if not args.repo:
+            raise pipeline.PipelineError("--build requires --repo")
+        build = build_apk(
+            args.repo,
+            version_name=args.version_name,
+            version_code=args.version_code,
+            variant=args.variant,
+            keystore=args.keystore,
+            store_password=os.environ.get("SHARK_STORE_PASSWORD"),
+            key_alias=os.environ.get("SHARK_KEY_ALIAS"),
+            key_password=os.environ.get("SHARK_KEY_PASSWORD"),
+        )
+        report["build"] = build
+        pipeline.write_report(report, args.report)
+        print(f"APK: {build['apk']}\nSHA-256: {build['sha256']}")
     return 0
 
 
@@ -131,6 +149,11 @@ def main(argv: list[str] | None = None) -> int:
     pipeline_parser.add_argument("--report")
     pipeline_parser.add_argument("--repo", help="Shark-en checkout for --apply")
     pipeline_parser.add_argument("--apply", action="store_true", help="add the PROFILE_BY_RELEASE mapping for an exact profile")
+    pipeline_parser.add_argument("--build", action="store_true", help="build an APK from --repo")
+    pipeline_parser.add_argument("--variant", choices=["debug", "release"], default="debug")
+    pipeline_parser.add_argument("--version-name", default="0.1.0-port")
+    pipeline_parser.add_argument("--version-code", type=int, default=9001)
+    pipeline_parser.add_argument("--keystore", help="release keystore path")
     pipeline_parser.set_defaults(func=_pipeline)
 
     validate_parser = sub.add_parser("validate", help="validate a profile JSON without a baseline")
@@ -140,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 
