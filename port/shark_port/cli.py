@@ -12,6 +12,7 @@ from .derive import DeriveError
 from .engines import ProfileError, build_profile, select_engine
 from .payload import PayloadError
 from .validate import ValidationError, validate
+from .wire import to_wire
 
 
 def _check_kernel(kernel, expected: str | None) -> None:
@@ -46,6 +47,8 @@ def _derive(args: argparse.Namespace) -> int:
     profile = build_profile(kernel, str(Path(args.boot).resolve()))
     if args.device:
         profile["device"] = args.device
+    if args.wire:
+        profile = to_wire(profile)
     text = json.dumps(profile, indent=2) + "\n"
     if args.output:
         Path(args.output).write_text(text)
@@ -94,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     derive.add_argument("--expect-kernel", help="fail unless this exact uname -r matches")
     derive.add_argument("-o", "--output")
     derive.add_argument("--device", help="optional device label for the profile")
+    derive.add_argument("--wire", action="store_true", help="emit addresses as hex strings for the app")
     derive.set_defaults(func=_derive)
 
     compare_parser = sub.add_parser("compare", help="compare a profile JSON with a baseline")

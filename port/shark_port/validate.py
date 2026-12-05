@@ -23,7 +23,16 @@ K61821 = {
 
 
 def _int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return value >= 0
+    if isinstance(value, str):
+        try:
+            return int(value, 0) >= 0
+        except ValueError:
+            return False
+    return False
 
 
 def validate(profile: dict[str, Any]) -> list[str]:

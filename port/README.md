@@ -21,6 +21,8 @@ cd port
 python -m pip install -e .
 shark-port inspect /path/to/boot.img
 shark-port derive /path/to/boot.img -o profile.json --device "My device"
+# app-importable, lossless addresses:
+shark-port derive /path/to/boot.img -o profile-wire.json --wire
 ```
 
 `inspect` prints the kernel release, engine name, boot/image SHA-256 and the
