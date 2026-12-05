@@ -22,6 +22,7 @@ class Engine:
 
 ENGINES: tuple[Engine, ...] = (
     Engine("k61157", "do_timer_create", ("task_struct.cred", "cred.uid", "k_itimer.it")),
+    Engine("k61258", "do_timer_create", ("task_struct.cred", "cred.uid", "k_itimer.it")),
     Engine("k61269", "do_timer_create", ("task_struct.cred", "cred.uid", "k_itimer.it")),
     Engine("k66118", "do_timer_create", ("task_struct.cred", "cred.uid", "k_itimer.it")),
     Engine("k61821", "do_timer_create", ("task_struct.cred", "cred.uid", "k_itimer.it")),
@@ -40,12 +41,14 @@ SYMBOLS = (
 def select_engine(release: str) -> Engine:
     if release.startswith("6.1.157"):
         return ENGINES[0]
-    if release.startswith("6.12."):
+    if release.startswith("6.12.58"):
         return ENGINES[1]
-    if release.startswith("6.6."):
+    if release.startswith("6.12."):
         return ENGINES[2]
-    if release.startswith("6.18."):
+    if release.startswith("6.6."):
         return ENGINES[3]
+    if release.startswith("6.18."):
+        return ENGINES[4]
     raise ProfileError(f"no porting engine for kernel {release}")
 
 

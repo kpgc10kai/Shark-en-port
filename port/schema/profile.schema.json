@@ -9,7 +9,7 @@
     "generated_by": {"type": "string"},
     "source": {"type": "string"},
     "device": {"type": "string"},
-    "engine": {"enum": ["k61157", "k61269", "k66118", "k61821"]},
+    "engine": {"enum": ["k61157", "k61258", "k61269", "k66118", "k61821"]},
     "kernel": {"type": "string", "pattern": "^6\\."},
     "kernel_version_line": {"type": "string"},
     "boot_sha256": {"type": "string", "pattern": "^[0-9A-F]{64}$"},

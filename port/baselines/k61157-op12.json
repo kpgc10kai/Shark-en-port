@@ -1,0 +1,21 @@
+{
+  "engine": "k61157",
+  "kernel": "6.1.157-android14-11-o-g3d5d51510424",
+  "profile": {
+    "timer_site": "0xffffffc00844bcac",
+    "timer_low21": "0x4bcac",
+    "copy_low21": "0x1ec6b4",
+    "selinux_state": "0xffffffc00a29bda0",
+    "panic_on_warn": "0xffffffc00a04b2c8",
+    "root_user": "0xffffffc00a070d40",
+    "init_user_ns": "0xffffffc00a070ab0",
+    "init_ucounts": "0xffffffc00a0725c8",
+    "init_groups": "0xffffffc00a072060",
+    "task_cred": "0x838",
+    "cred_uid": "0x4"
+  },
+  "known_engine_offsets": {
+    "k_itimer_it": "0x80",
+    "note": "OP12 profile uses 0x80; BTF reports 0x78"
+  }
+}

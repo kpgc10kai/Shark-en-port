@@ -7,8 +7,10 @@ import sys
 from pathlib import Path
 
 from .bootimg import BootImageError, extract_kernel
+from .compare import CompareError, compare, load
 from .derive import DeriveError
 from .engines import ProfileError, build_profile, select_engine
+from .payload import PayloadError
 
 
 def _inspect(args: argparse.Namespace) -> int:
@@ -43,6 +45,17 @@ def _derive(args: argparse.Namespace) -> int:
     return 0
 
 
+def _compare(args: argparse.Namespace) -> int:
+    errors = compare(load(args.profile), load(args.baseline))
+    if errors:
+        print("profile does not match baseline:", file=sys.stderr)
+        for error in errors:
+            print(f"  {error}", file=sys.stderr)
+        return 1
+    print("profile matches baseline")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="shark-port",
@@ -60,10 +73,15 @@ def main(argv: list[str] | None = None) -> int:
     derive.add_argument("--device", help="optional device label for the profile")
     derive.set_defaults(func=_derive)
 
+    compare_parser = sub.add_parser("compare", help="compare a profile JSON with a baseline")
+    compare_parser.add_argument("profile")
+    compare_parser.add_argument("baseline")
+    compare_parser.set_defaults(func=_compare)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
+    import lz4.block
     import lz4.frame
 except ImportError:  # pragma: no cover - dependency error path
     lz4 = None
@@ -35,15 +36,41 @@ def _decompress(kernel: bytes) -> bytes:
         raise BootImageError("zstd-compressed kernel is not supported yet")
     if kernel[:4] == b"\xfd7zX":
         return lzma.decompress(kernel)
-    if kernel[:4] in (b"\x04\x22\x4d\x18", b"\x02\x21\x4c\x18"):
+    if kernel[:4] == b"\x04\x22\x4d\x18":
         if lz4 is None:
             raise BootImageError("lz4 module is required for this kernel")
         return lz4.frame.decompress(kernel)
+    if kernel[:4] == b"\x02\x21\x4c\x18":
+        if lz4 is None:
+            raise BootImageError("lz4 module is required for this kernel")
+        # Android's legacy LZ4 stream: magic, then [u32 block size, block]*.
+        import struct as _struct
+
+        out = bytearray()
+        pos = 4
+        while pos + 4 <= len(kernel):
+            size = _struct.unpack_from("<I", kernel, pos)[0]
+            pos += 4
+            if size == 0:
+                break
+            block = kernel[pos : pos + size]
+            pos += size
+            out += lz4.block.decompress(block, uncompressed_size=64 * 1024 * 1024)
+        return bytes(out)
     return kernel
 
 
 def extract_kernel(boot_path: str | Path) -> KernelImage:
-    data = Path(boot_path).read_bytes()
+    path = Path(boot_path)
+    data = path.read_bytes()
+    if data[:2] == b"PK":
+        from .payload import extract_boot_from_ota
+
+        data = extract_boot_from_ota(path)
+    return extract_kernel_bytes(data, str(path))
+
+
+def extract_kernel_bytes(data: bytes, source: str = "<bytes>") -> KernelImage:
     if len(data) < 4096 or data[:8] != b"ANDROID!":
         raise BootImageError("not an Android boot image")
 

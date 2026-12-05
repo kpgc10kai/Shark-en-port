@@ -1,10 +1,13 @@
+import json
 import struct
 import unittest
+import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from shark_port.bootimg import BootImageError, extract_kernel
 from shark_port.engines import ProfileError, select_engine
+from shark_port.payload import _read_payload
 
 
 def _kernel(release: str) -> bytes:
@@ -51,9 +54,52 @@ class BootImageTests(unittest.TestCase):
                 extract_kernel(path)
 
 
+class PayloadTests(unittest.TestCase):
+    def test_extracts_boot_from_payload(self) -> None:
+        kernel = _kernel("6.12.58-test")
+        boot = _boot(kernel)
+        manifest = {
+            "partitions": [
+                {
+                    "partition_name": "boot",
+                    "new_partition_info": {"size": len(boot)},
+                    "operations": [
+                        {
+                            "type": "REPLACE",
+                            "dst_extents": [
+                                {"start_block": 0, "num_blocks": (len(boot) + 4095) // 4096}
+                            ],
+                            "data": {"offset": 0, "size": len(boot)},
+                        }
+                    ],
+                }
+            ]
+        }
+        raw_manifest = json.dumps(manifest).encode()
+        payload = (
+            b"CrAU"
+            + struct.pack(">Q", 2)
+            + struct.pack(">Q", len(raw_manifest))
+            + struct.pack(">I", 0)
+            + raw_manifest
+            + boot
+        )
+        self.assertEqual(_read_payload(payload), boot)
+
+    def test_extracts_boot_from_ota_zip(self) -> None:
+        boot = _boot(_kernel("6.12.58-test"))
+        with TemporaryDirectory() as td:
+            path = Path(td) / "ota.zip"
+            with zipfile.ZipFile(path, "w") as zf:
+                zf.writestr("boot.img", boot)
+            image = extract_kernel(path)
+        self.assertEqual(image.release, "6.12.58-test")
+
+
 class EngineTests(unittest.TestCase):
     def test_selects_known_families(self) -> None:
         self.assertEqual(select_engine("6.1.157-test").name, "k61157")
+        self.assertEqual(select_engine("6.12.58-test").name, "k61258")
         self.assertEqual(select_engine("6.12.30-test").name, "k61269")
         self.assertEqual(select_engine("6.6.118-test").name, "k66118")
         self.assertEqual(select_engine("6.18.21-test").name, "k61821")
