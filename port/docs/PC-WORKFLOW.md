@@ -280,6 +280,15 @@ After each run, pull the exported files:
 shark-port device pull-logs --out logs/boot1
 ```
 
+For a guided run, start the interactive 3/3 runner:
+
+```bash
+shark-port verify-cycle --apk app/app/build/outputs/apk/debug/app-debug.apk --out logs/3x
+```
+
+It prompts for each clean boot and One-click, pulls the logs, and resets the
+count if a boot fails. The final report is `logs/3x/3x-report.json`.
+
 Then, on the device:
 
 ```text

@@ -21,6 +21,7 @@ from . import adb
 from .validate import ValidationError, validate
 from .wire import to_wire
 from .verify import VerifyError, verify_logs
+from .run3 import RunError, run_cycle
 
 
 def _check_kernel(kernel, expected: str | None) -> None:
@@ -88,6 +89,11 @@ def _port(args: argparse.Namespace) -> int:
         print()
         print("Next command:")
         print(report["next"])
+    return 0
+
+
+def _verify_cycle(args: argparse.Namespace) -> int:
+    run_cycle(args.out, args.package, args.serial, args.apk)
     return 0
 
 
@@ -226,6 +232,13 @@ def main(argv: list[str] | None = None) -> int:
     k61157_parser.add_argument("-o", "--out", default="k61157-profile.h")
     k61157_parser.set_defaults(func=_k61157_snippet)
 
+    cycle_parser = sub.add_parser("verify-cycle", help="interactive 3/3 runner")
+    cycle_parser.add_argument("--out", default="logs/3x")
+    cycle_parser.add_argument("--package", default="com.shark.kty.port")
+    cycle_parser.add_argument("--serial")
+    cycle_parser.add_argument("--apk", help="optional APK to install first")
+    cycle_parser.set_defaults(func=_verify_cycle)
+
     port_parser = sub.add_parser("port", help="dry-run analysis for a new profile")
     port_parser.add_argument("boot")
     port_parser.add_argument("--device")
@@ -259,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError, K61157Error) as exc:
+    except (BootImageError, DeriveError, ProfileError, CompareError, PayloadError, ValidationError, pipeline.PipelineError, BuildError, VerifyError, adb.AdbError, NativePatchError, port_tool.PortError, K61157Error, RunError) as exc:
         print(f"shark-port: {exc}", file=sys.stderr)
         return 1
 
