@@ -1,0 +1,84 @@
+diff --git a/kernel/core/init.c b/kernel/core/init.c
+index e20383c0..69aa81c4 100644
+--- a/kernel/core/init.c
++++ b/kernel/core/init.c
+@@ -1,6 +1,9 @@
++#include <linux/capability.h>
++#include <linux/cred.h>
+ #include <linux/export.h>
+ #include <linux/fs.h>
+ #include <linux/kobject.h>
++#include <linux/uidgid.h>
+ #include <linux/module.h>
+ #include <linux/rcupdate.h>
+ #include <linux/sched.h>
+@@ -154,6 +157,29 @@ int __init kernelsu_init(void)
+         return -ENOSYS;
+     }
+ 
++    /*
++     * prepare_creds() copies the loader's credential. A late load from a
++     * temporary-root agent grants only a narrow capability set (for example
++     * CAP_SYS_MODULE without CAP_DAC_OVERRIDE), so every system file read
++     * during init fails with -EACCES: the allowlist never loads and
++     * do_track_throne() cannot open /data/system/packages.list, leaving the
++     * manager undiscovered. Normalize the module credential to root with full
++     * capabilities instead of inheriting the caller's.
++     */
++    ksu_cred->uid = GLOBAL_ROOT_UID;
++    ksu_cred->euid = GLOBAL_ROOT_UID;
++    ksu_cred->suid = GLOBAL_ROOT_UID;
++    ksu_cred->fsuid = GLOBAL_ROOT_UID;
++    ksu_cred->gid = GLOBAL_ROOT_GID;
++    ksu_cred->egid = GLOBAL_ROOT_GID;
++    ksu_cred->sgid = GLOBAL_ROOT_GID;
++    ksu_cred->fsgid = GLOBAL_ROOT_GID;
++    ksu_cred->cap_inheritable = CAP_FULL_SET;
++    ksu_cred->cap_permitted = CAP_FULL_SET;
++    ksu_cred->cap_effective = CAP_FULL_SET;
++    ksu_cred->cap_bset = CAP_FULL_SET;
++    ksu_cred->cap_ambient = CAP_FULL_SET;
++
+     ret = ksu_selinux_inode_init();
+     if (ret) {
+         put_cred(ksu_cred);
+diff --git a/kernel/policy/allowlist.c b/kernel/policy/allowlist.c
+index 33cb5096..eed61b21 100644
+--- a/kernel/policy/allowlist.c
++++ b/kernel/policy/allowlist.c
+@@ -510,10 +510,20 @@ void ksu_load_allow_list()
+     u32 version;
+     size_t app_profile_size;
+ 
++    /*
++     * Open with the module credential, not the loader's. A late load runs in
++     * the caller's context, which may lack CAP_DAC_OVERRIDE, and the allowlist
++     * is commonly owned by another uid (for example a shell-owned redirect on
++     * devices where /data/adb is restricted). Without this the whole policy
++     * silently fails to load with -EACCES.
++     */
++    const struct cred *saved = override_creds(ksu_cred);
++
+     // load allowlist now!
+     fp = filp_open(KERNEL_SU_ALLOWLIST, O_RDONLY, 0);
+     if (IS_ERR(fp)) {
+         pr_err("load_allow_list open file failed: %ld\n", PTR_ERR(fp));
++        revert_creds(saved);
+         return;
+     }
+ 
+@@ -556,12 +566,14 @@ void ksu_load_allow_list()
+         ksu_set_app_profile(&profile);
+     }
+     filp_close(fp, 0);
++    revert_creds(saved);
+     if (version < KSU_APP_PROFILE_VER)
+         ksu_persistent_allow_list();
+     return;
+ 
+ exit:
+     filp_close(fp, 0);
++    revert_creds(saved);
+ }
+ 
+ void ksu_prune_allowlist(bool (*is_uid_valid)(uid_t, char *, void *), void *data)

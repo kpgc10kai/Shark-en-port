@@ -504,10 +504,13 @@ class MainActivity : ComponentActivity() {
         manager = runCatching { ManagerKind.valueOf(savedManager ?: "") }.getOrDefault(ManagerKind.KERNELSU)
         kernelVersion = runCatching { android.system.Os.uname().release }.getOrDefault(getString(R.string.unknown))
         val mapped = PROFILE_BY_RELEASE[kernelVersion] ?: ExploitKind.UNSUPPORTED
-        exploit = when (mapped) {
+        val resolved = if (mapped == ExploitKind.V2562 && !isV2562Device())
+            ExploitKind.UNSUPPORTED
+        else mapped
+        exploit = when (resolved) {
             ExploitKind.CVE66118_HYPEROS4 -> resolveHyperOs4Variant()
             ExploitKind.CVE66118 -> resolveOnePlus13Variant()
-            else -> mapped
+            else -> resolved
         }
         if (!BuildConfig.ALLOW_EXPERIMENTAL_PROFILES &&
             (exploit == ExploitKind.CVE66118_X8PROMAX ||
@@ -516,6 +519,9 @@ class MainActivity : ComponentActivity() {
                 exploit == ExploitKind.CVE66118_HYPEROS4)
         ) {
             exploit = ExploitKind.UNSUPPORTED
+        }
+        if (exploit == ExploitKind.V2562 && savedManager == null) {
+            manager = ManagerKind.NEXT
         }
         // The Pro chain bundles KernelSU-Next and is verified only with its
         // manager, so ignore a manager saved on another kernel instead of
@@ -2789,6 +2795,7 @@ class MainActivity : ComponentActivity() {
                     ExploitKind.CVE61238 -> arrayOf("$nativeDir/libk61238.so", "run")
                     ExploitKind.CVE61258 -> arrayOf("$nativeDir/libk61258.so", "run")
                     ExploitKind.CVE61258_X300PRO -> arrayOf("$nativeDir/libv2502.so", "run")
+            ExploitKind.V2562 -> arrayOf("$nativeDir/libv2562.so", "run")
                     ExploitKind.CVE66118 -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_X8PROMAX -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_X7PRO -> arrayOf("$nativeDir/libk66118.so", "run")
@@ -2977,6 +2984,7 @@ class MainActivity : ComponentActivity() {
         CVE61238("CVE-2026-98260-6.12.38"),
         CVE61258("CVE-2026-98260-6.12.58"),
         CVE61258_X300PRO("CVE-2026-98260-6.12.58-vivoX300Pro"),
+        V2562("CVE-2026-99491-6.12.58 vivo"),
         CVE66118("CVE-2026-98260-6.6.118"),
         CVE66118_X8PROMAX("CVE-2026-98260-6.6.118-X8ProMax"),
         CVE66118_X7PRO("CVE-2026-98260-6.6.118-X7Pro"),
@@ -3034,8 +3042,11 @@ class MainActivity : ComponentActivity() {
         kernelVersion == "6.12.69-android16-6-g586bfab1b9c5-abogki536749445-4k" ||
             kernelVersion == "6.18.21-android17-5-g284297031c53-abogki555938958-4k"
 
+    private fun isV2562Device(): Boolean =
+        "${Build.MODEL} ${Build.DEVICE} ${Build.PRODUCT}".uppercase().contains("V2562")
+
     private fun hidesOplusOnlyOptions(): Boolean =
-        isXiaomiPortKernel() || exploit == ExploitKind.CVE61258_X300PRO
+        isXiaomiPortKernel() || exploit == ExploitKind.CVE61258_X300PRO || exploit == ExploitKind.V2562
 
     /** No gate kernels remain. */
     private fun isGateKernel(): Boolean = false
@@ -3049,6 +3060,7 @@ class MainActivity : ComponentActivity() {
     private fun supportsSusfs(): Boolean =
         !isGateKernel() && exploit != ExploitKind.CVE66118 &&
             exploit != ExploitKind.CVE61258_X300PRO &&
+            exploit != ExploitKind.V2562 &&
             exploit != ExploitKind.UNSUPPORTED
 
     private fun managerChoices(): List<ManagerKind> =
@@ -3057,6 +3069,7 @@ class MainActivity : ComponentActivity() {
             // offering the others would pair a manager with a kernel module
             // nobody tested.
             exploit == ExploitKind.CVE61258_X300PRO -> listOf(ManagerKind.NEXT)
+            exploit == ExploitKind.V2562 -> ManagerKind.entries.filter { it != ManagerKind.DYNAMIC }
             supportsUniversal() -> ManagerKind.entries
             else -> ManagerKind.entries.filter { it != ManagerKind.DYNAMIC }
         }
@@ -3085,6 +3098,8 @@ class MainActivity : ComponentActivity() {
             "6.12.38-android16-5-g844001fb8721-ab14552068-4k" to ExploitKind.CVE61238,
             "6.12.58-android16-6-g7704a1ae279b-ab15213644-4k" to ExploitKind.CVE61258,
             "6.12.58-android16-6-g7dd0640b94c9-abogki583693127-4k" to ExploitKind.CVE61258_X300PRO,
+            "6.12.58-android16-6-g09eda8c8505a-ab15950084-4k" to ExploitKind.V2562,
+            "6.12.58-android16-6-ga0924fec0959-ab16880834-4k" to ExploitKind.V2562,
             "6.12.58-android16-6-g925a103d123c-ab15898589-4k" to ExploitKind.CVE61258,
             "6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k" to ExploitKind.CVE66118,
             "6.6.118-android15-8-gf72a02f47f4b-abogki551678766-4k" to ExploitKind.CVE66118,
