@@ -32,6 +32,10 @@ Phase 1 is complete: all five PC-side adapters (`k61157`, `k61258`, `k61269`,
 `k66118`, `k61821`) are implemented and compared against known boot images.
 Phase 2 is the app-side import path.
 
+The V2562 / CVE-2026-99491 chain from Shark-en PR #133 is imported as a sixth
+port target; see `docs/v2562-99491-import.md`. It is host-build verified, not
+on-device verified.
+
 ```text
 Phase 1  PC CLI: boot.img -> profile.json + validation report
 Phase 2  app: import profile.json into a generic runner
