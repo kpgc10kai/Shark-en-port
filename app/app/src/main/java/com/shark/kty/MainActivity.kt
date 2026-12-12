@@ -506,6 +506,8 @@ class MainActivity : ComponentActivity() {
         val mapped = PROFILE_BY_RELEASE[kernelVersion] ?: ExploitKind.UNSUPPORTED
         val resolved = if (mapped == ExploitKind.V2562 && !isV2562Device())
             ExploitKind.UNSUPPORTED
+        else if (isExperimentalOnlyKernel() && !BuildConfig.ALLOW_EXPERIMENTAL_PROFILES)
+            ExploitKind.UNSUPPORTED
         else mapped
         exploit = when (resolved) {
             ExploitKind.CVE66118_HYPEROS4 -> resolveHyperOs4Variant()
@@ -2790,12 +2792,16 @@ class MainActivity : ComponentActivity() {
                         },
                         "run"
                     )
+                    ExploitKind.WACOM61821R -> arrayOf(
+                        "$nativeDir/libk61821r.so",
+                        "--mode=real_cred"
+                    )
                     ExploitKind.CVE61269 -> arrayOf("$nativeDir/libk61269.so", "run")
                     ExploitKind.CVE61269_NOTE15 -> arrayOf("$nativeDir/libk61269.so", "run")
                     ExploitKind.CVE61238 -> arrayOf("$nativeDir/libk61238.so", "run")
                     ExploitKind.CVE61258 -> arrayOf("$nativeDir/libk61258.so", "run")
                     ExploitKind.CVE61258_X300PRO -> arrayOf("$nativeDir/libv2502.so", "run")
-            ExploitKind.V2562 -> arrayOf("$nativeDir/libv2562.so", "run")
+                    ExploitKind.V2562 -> arrayOf("$nativeDir/libv2562.so", "run")
                     ExploitKind.CVE66118 -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_X8PROMAX -> arrayOf("$nativeDir/libk66118.so", "run")
                     ExploitKind.CVE66118_X7PRO -> arrayOf("$nativeDir/libk66118.so", "run")
@@ -2979,6 +2985,7 @@ class MainActivity : ComponentActivity() {
 
     private enum class ExploitKind(val fullLabel: String) {
         CVE61821("CVE-2026-98260-6.18"),
+        WACOM61821R("CVE-2026-99491-6.18 real_cred"),
         CVE61269("CVE-2026-98260-6.12.69"),
         CVE61269_NOTE15("CVE-2026-98260-6.12.69-Note15"),
         CVE61238("CVE-2026-98260-6.12.38"),
@@ -3045,6 +3052,10 @@ class MainActivity : ComponentActivity() {
     private fun isV2562Device(): Boolean =
         "${Build.MODEL} ${Build.DEVICE} ${Build.PRODUCT}".uppercase().contains("V2562")
 
+    /** PMA110 .300 gb1d is experimental; Shark stable keeps it unsupported. */
+    private fun isExperimentalOnlyKernel(): Boolean =
+        kernelVersion == "6.12.69-android16-6-gb1d12d482d76-ab16966461-4k"
+
     private fun hidesOplusOnlyOptions(): Boolean =
         isXiaomiPortKernel() || exploit == ExploitKind.CVE61258_X300PRO || exploit == ExploitKind.V2562
 
@@ -3089,8 +3100,10 @@ class MainActivity : ComponentActivity() {
             "6.18.21-android17-5-g805aa6adea19-abogki565292102-4k" to ExploitKind.CVE61821,
             "6.18.21-android17-5-g73d8f0bd19e0-ab16191870-4k" to ExploitKind.CVE61821,
             "6.18.21-android17-5-gedb80646c73d-ab16663371-4k" to ExploitKind.CVE61821,
+            "6.18.21-android17-5-g5489049a8442-ab16881216-4k" to ExploitKind.WACOM61821R,
             "6.12.69-android16-6-g242e1a07f878-ab15865446-4k" to ExploitKind.CVE61269,
             "6.12.69-android16-6-g5fd39602326e-ab16372235-4k" to ExploitKind.CVE61269,
+            "6.12.69-android16-6-gb1d12d482d76-ab16966461-4k" to ExploitKind.CVE61269,
             "6.12.69-android16-6-g586bfab1b9c5-abogki536749445-4k" to ExploitKind.CVE61269,
             "6.12.69-android16-6-g014ca48a80ee-ab15889839-4k" to ExploitKind.CVE61269_NOTE15,
             "6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k" to ExploitKind.CVE61269_NOTE15,
